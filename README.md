@@ -1,6 +1,6 @@
 # react-native-toastfx
 
-Polished toast notifications for React Native and Expo. Promise toasts, action buttons, stacking, swipe to dismiss, and light and dark mode, animated with [Reanimated 4](https://docs.swmansion.com/react-native-reanimated/).
+Polished toast notifications for React Native and Expo. Promise toasts, action buttons, custom layouts, stacking, swipe to dismiss, and light and dark mode, animated with [Reanimated 4](https://docs.swmansion.com/react-native-reanimated/).
 
 [![npm version](https://img.shields.io/npm/v/react-native-toastfx)](https://www.npmjs.com/package/react-native-toastfx)
 [![npm downloads](https://img.shields.io/npm/dm/react-native-toastfx)](https://www.npmjs.com/package/react-native-toastfx)
@@ -17,7 +17,9 @@ toast.success('Profile saved');
 - **Call it from anywhere.** No hooks, context or refs. It works in API clients and stores too.
 - **Async built in.** `toast.promise` goes from loading to success or error in one call.
 - **Undo and other actions.** Add a button to any toast.
+- **Custom layouts.** Render your own component and keep the stacking, gestures and timing.
 - **Feels native.** Swipe or tap to dismiss, hold to pause, and a compact stack.
+- **Keyboard aware.** Bottom toasts move above the keyboard.
 - **Fits your app.** Light and dark mode, top or bottom, your own colors, fonts and icons.
 - **Works in modals.** Toasts show above a React Native `Modal` instead of behind it.
 - **Accessible.** Announced by screen readers, and respects the reduced motion setting.
@@ -69,6 +71,7 @@ Show toasts from anywhere:
 ```tsx
 import { toast } from 'react-native-toastfx';
 
+toast('Link copied');
 toast.success('Profile saved');
 toast.info('New version available');
 toast.warning({ title: 'Storage almost full', message: '200 MB left.' });
@@ -134,9 +137,28 @@ toast.info({
 });
 ```
 
+### Your own layout
+
+`toast.custom` puts your component inside the toast card. Pass a function to get `id` and `dismiss`:
+
+```tsx
+toast.custom(({ dismiss }) => <InviteToast onJoin={dismiss} />, {
+  style: { backgroundColor: '#4f46e5' },
+  duration: 8000,
+});
+```
+
+The card has no padding, so your component fills it. Its background, border and shadow come from `toastStyle` and `style`.
+
+### Top and bottom at once
+
+```tsx
+toast({ message: 'Link copied', position: 'bottom' });
+```
+
 ### Show toasts above a modal
 
-A React Native `Modal` covers everything behind it. Mount another `<Toast />` inside, and it takes over while the modal is open:
+A React Native `Modal` covers everything behind it. Mount another `<Toast />` inside, and it takes over while the modal is open. This works on every platform:
 
 ```tsx
 <Modal visible={isOpen}>
@@ -144,6 +166,16 @@ A React Native `Modal` covers everything behind it. Mount another `<Toast />` in
   <Toast />
 </Modal>
 ```
+
+On iOS, one `<Toast />` can cover every modal and native sheet instead. If your app has [`react-native-screens`](https://github.com/software-mansion/react-native-screens), which React Navigation and Expo Router use, pass its overlay:
+
+```tsx
+import { FullWindowOverlay } from 'react-native-screens';
+
+<Toast overlay={FullWindowOverlay} />;
+```
+
+Android ignores `overlay`, so there you still need the `<Toast />` inside the modal.
 
 ### Match your brand
 
@@ -171,21 +203,26 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 <Toast offset={insets.top + 8} />;
 <Toast position="bottom" offset={insets.bottom + 8} />;
+
+// when you use both edges
+<Toast offset={{ top: insets.top + 8, bottom: insets.bottom + 8 }} />;
 ```
 
 ## API
 
 ### `toast`
 
-| Method                             | Description                                                                                        |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `toast.success(input)`             | Shows a toast and returns its id. `input` is a message or a [`ToastOptions`](#toastoptions) object |
-| `toast.error(input)`               | Same                                                                                               |
-| `toast.warning(input)`             | Same                                                                                               |
-| `toast.info(input)`                | Same                                                                                               |
-| `toast.loading(input)`             | Same, with a spinner. Stays open until you update or dismiss it                                    |
-| `toast.promise(promise, messages)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions                |
-| `toast.dismiss(id?)`               | Dismisses one toast, or all of them without an id                                                  |
+| Method                             | Description                                                                                                               |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `toast(input)`                     | Shows a plain toast without an icon and returns its id. `input` is a message or a [`ToastOptions`](#toastoptions) object  |
+| `toast.success(input)`             | Same, with an icon                                                                                                        |
+| `toast.error(input)`               | Same                                                                                                                      |
+| `toast.warning(input)`             | Same                                                                                                                      |
+| `toast.info(input)`                | Same                                                                                                                      |
+| `toast.loading(input)`             | Same, with a spinner. Stays open until you update or dismiss it                                                           |
+| `toast.promise(promise, messages)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions                                       |
+| `toast.custom(content, options?)`  | Shows your own component. `content` is an element or `({ id, dismiss }) => element`. See [options](#custom-toast-options) |
+| `toast.dismiss(id?)`               | Dismisses one toast, or all of them without an id                                                                         |
 
 `showSuccess`, `showError`, `showWarning` and `showInfo` are the same functions as `toast.success` and so on.
 
@@ -199,23 +236,30 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 | `action`    | `{ label: string; onPress: () => void }` | —                           | Button on the right. Dismisses the toast after it runs   |
 | `icon`      | `ReactNode`                              | by type                     | Replaces the icon. `null` removes it                     |
 | `id`        | `string`                                 | generated                   | Reuse an id to update a visible toast                    |
+| `position`  | `'top' \| 'bottom'`                      | from `<Toast />`            | Where this toast appears                                 |
+| `style`     | `ViewStyle`                              | —                           | Style for this card, on top of `toastStyle`              |
 | `onPress`   | `() => void`                             | —                           | Runs on tap, before the toast is dismissed               |
 | `onDismiss` | `() => void`                             | —                           | Runs once when the toast starts to leave, for any reason |
 
+#### Custom toast options
+
+`toast.custom` takes `id`, `duration`, `position`, `style`, `onPress` and `onDismiss` from above, plus `accessibilityLabel`: the text VoiceOver announces on iOS.
+
 ### `<Toast />`
 
-| Prop              | Type                                 | Default                                                                                  | Description                                       |
-| ----------------- | ------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
-| `position`        | `'top' \| 'bottom'`                  | `'top'`                                                                                  | Where toasts appear                               |
-| `offset`          | `number`                             | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from that edge                           |
-| `theme`           | `'system' \| 'light' \| 'dark'`      | `'system'`                                                                               | Follows the device appearance unless set          |
-| `maxToasts`       | `number`                             | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first |
-| `dismissible`     | `boolean`                            | `true`                                                                                   | Tap, or swipe to the edge, to dismiss             |
-| `accentColors`    | `Partial<Record<ToastType, string>>` | —                                                                                        | Icon colors by type                               |
-| `toastStyle`      | `ViewStyle`                          | —                                                                                        | Style for the card                                |
-| `titleStyle`      | `TextStyle`                          | —                                                                                        | Style for the title                               |
-| `messageStyle`    | `TextStyle`                          | —                                                                                        | Style for the message                             |
-| `animationConfig` | [`ToastAnimationConfig`](#animation) | —                                                                                        | Adjusts the motion                                |
+| Prop              | Type                                          | Default                                                                                  | Description                                                                           |
+| ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `position`        | `'top' \| 'bottom'`                           | `'top'`                                                                                  | Where toasts appear                                                                   |
+| `offset`          | `number \| { top?: number; bottom?: number }` | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from the edge. A number applies to `position` only                           |
+| `overlay`         | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal) |
+| `theme`           | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                              |
+| `maxToasts`       | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                     |
+| `dismissible`     | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                     |
+| `accentColors`    | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                   |
+| `toastStyle`      | `ViewStyle`                                   | —                                                                                        | Style for the card                                                                    |
+| `titleStyle`      | `TextStyle`                                   | —                                                                                        | Style for the title                                                                   |
+| `messageStyle`    | `TextStyle`                                   | —                                                                                        | Style for the message                                                                 |
+| `animationConfig` | [`ToastAnimationConfig`](#animation)          | —                                                                                        | Adjusts the motion                                                                    |
 
 ### Animation
 
@@ -255,7 +299,7 @@ Reanimated 4 needs the New Architecture. Each release supports specific React Na
 ## Troubleshooting
 
 - **Nothing appears.** Check that `<Toast />` is mounted, and that it is the last child of a full-screen view.
-- **It appears behind a modal.** Mount a `<Toast />` [inside the modal](#show-toasts-above-a-modal).
+- **It appears behind a modal.** Mount a `<Toast />` inside the modal, or use `overlay` on iOS. See [above a modal](#show-toasts-above-a-modal).
 - **Worklets or Babel errors.** Make sure `react-native-worklets/plugin` is last, then clear the cache with `npx expo start --clear` or `npx react-native start --reset-cache`.
 
 ## Migrating from v1
