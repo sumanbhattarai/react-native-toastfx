@@ -1,4 +1,6 @@
-module.exports = {
+module.exports = (api) => ({
+  // test only: consumers run this plugin themselves, so lib must stay untransformed
+  plugins: api.env('test') ? ['react-native-worklets/plugin'] : [],
   overrides: [
     {
       exclude: /\/node_modules\//,
@@ -9,4 +11,4 @@ module.exports = {
       presets: ['module:@react-native/babel-preset'],
     },
   ],
-};
+});
