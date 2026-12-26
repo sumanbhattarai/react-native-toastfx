@@ -1,4 +1,4 @@
-import type { ToastType } from './types';
+import type { ToastIconType } from './types';
 
 export interface Palette {
   surface: string;
@@ -6,7 +6,7 @@ export interface Palette {
   primaryText: string;
   secondaryText: string;
   button: string;
-  accent: Record<ToastType, string>;
+  accent: Record<ToastIconType, string>;
 }
 
 export const PALETTES: Record<'light' | 'dark', Palette> = {

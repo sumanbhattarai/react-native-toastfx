@@ -1,0 +1,190 @@
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentRef,
+} from 'react';
+import {
+  Keyboard,
+  Platform,
+  StyleSheet,
+  View,
+  type KeyboardEvent,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
+import type { Palette } from './theme';
+import { ToastItem } from './ToastItem';
+import type { ToastEntry, ToastPosition, ToastProps } from './types';
+
+const KEYBOARD_GAP = 12;
+const KEYBOARD_DURATION = 250;
+
+interface ToastStackProps extends Pick<
+  ToastProps,
+  | 'accentColors'
+  | 'toastStyle'
+  | 'titleStyle'
+  | 'messageStyle'
+  | 'animationConfig'
+> {
+  toasts: ToastEntry[];
+  position: ToastPosition;
+  offset: number;
+  maxToasts: number;
+  dismissible: boolean;
+  palette: Palette;
+  onDismiss: (key: number) => void;
+  onRemove: (key: number) => void;
+}
+
+// toasts are kept oldest first, so the newest one is drawn on top
+const getStackIndex = (toasts: ToastEntry[], index: number): number =>
+  toasts.slice(index + 1).filter((toast) => !toast.isLeaving).length;
+
+export const ToastStack = ({
+  toasts,
+  position,
+  offset,
+  maxToasts,
+  accentColors,
+  ...itemProps
+}: ToastStackProps) => {
+  const [frontHeight, setFrontHeight] = useState<number>();
+  const isBottom = position === 'bottom';
+
+  const anchor = useRef<ComponentRef<typeof View>>(null);
+  // react-native-web has no Keyboard.metrics
+  const keyboardTop = useRef(Keyboard.metrics?.()?.screenY);
+  const inset = useSharedValue(offset);
+
+  const updateInset = useCallback(
+    (duration: number): void => {
+      const top = keyboardTop.current;
+      if (!isBottom || top === undefined) {
+        inset.value = withTiming(offset, { duration });
+        return;
+      }
+      // Measured rather than using the keyboard height: Android may already have
+      // resized the parent, and the parent may not reach the screen edge.
+      const liftAbove = (y: number): void => {
+        inset.value = withTiming(Math.max(offset, y - top + KEYBOARD_GAP), {
+          duration,
+        });
+      };
+      if (Platform.OS === 'android') {
+        // measureInWindow leaves out the status bar here, depending on the app's
+        // edge-to-edge setting, while the keyboard position always includes it
+        anchor.current?.measure((_x, _y, _width, _height, _pageX, pageY) =>
+          liftAbove(pageY)
+        );
+      } else {
+        anchor.current?.measureInWindow((_x, y) => liftAbove(y));
+      }
+    },
+    [inset, isBottom, offset]
+  );
+
+  useEffect(() => {
+    updateInset(0);
+    if (!isBottom) return;
+
+    const isIOS = Platform.OS === 'ios';
+    const handleShow = ({ endCoordinates, duration }: KeyboardEvent): void => {
+      keyboardTop.current = endCoordinates.screenY;
+      updateInset(duration || KEYBOARD_DURATION);
+    };
+    const handleHide = (event?: KeyboardEvent): void => {
+      keyboardTop.current = undefined;
+      updateInset(event?.duration || KEYBOARD_DURATION);
+    };
+    // Android only reports the keyboard once it has finished moving
+    const subscriptions = [
+      Keyboard.addListener(
+        isIOS ? 'keyboardWillShow' : 'keyboardDidShow',
+        handleShow
+      ),
+      Keyboard.addListener(
+        isIOS ? 'keyboardWillHide' : 'keyboardDidHide',
+        handleHide
+      ),
+    ];
+    return () => subscriptions.forEach((subscription) => subscription.remove());
+  }, [isBottom, updateInset]);
+
+  const insetStyle = useAnimatedStyle(() =>
+    isBottom ? { bottom: inset.value } : { top: inset.value }
+  );
+
+  return (
+    <>
+      {isBottom ? (
+        <View
+          ref={anchor}
+          collapsable={false}
+          onLayout={() => updateInset(0)}
+          style={styles.anchor}
+        />
+      ) : null}
+      <Animated.View
+        style={[styles.wrapper, { [position]: offset }, insetStyle]}
+        pointerEvents="box-none"
+        testID={`toast-stack-${position}`}
+      >
+        <View style={[styles.stack, { height: frontHeight }]}>
+          {toasts.map((toast, index) => {
+            const stackIndex = getStackIndex(toasts, index);
+            return (
+              <ToastItem
+                {...itemProps}
+                key={toast.key}
+                toast={toast}
+                position={position}
+                stackIndex={stackIndex}
+                isOverflowing={stackIndex >= maxToasts}
+                frontHeight={frontHeight}
+                onFrontLayout={setFrontHeight}
+                accentColor={
+                  toast.type === 'default'
+                    ? undefined
+                    : accentColors?.[toast.type]
+                }
+              />
+            );
+          })}
+        </View>
+      </Animated.View>
+    </>
+  );
+};
+
+const styles = StyleSheet.create({
+  anchor: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    width: 1,
+    height: 0,
+    pointerEvents: 'none',
+  },
+  wrapper: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    paddingHorizontal: 16,
+    zIndex: 9999,
+    // Android draws elevated siblings, such as buttons and headers, on top of
+    // zIndex. There is no background here, so this adds no shadow.
+    elevation: 9999,
+  },
+  stack: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    pointerEvents: 'box-none',
+  },
+});

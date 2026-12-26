@@ -1,9 +1,12 @@
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import type { ToastType } from './types';
+import type { ToastIconType } from './types';
 
 // Drawn with views: text glyphs render differently on every platform and font,
 // and an SVG library would be another native dependency for users to install.
-const GLYPHS: Record<Exclude<ToastType, 'loading'>, () => React.JSX.Element> = {
+const GLYPHS: Record<
+  Exclude<ToastIconType, 'loading'>,
+  () => React.JSX.Element
+> = {
   success: () => <View style={styles.check} />,
   error: () => (
     <>
@@ -29,7 +32,7 @@ export const ToastIcon = ({
   type,
   color,
 }: {
-  type: ToastType;
+  type: ToastIconType;
   color: string;
 }) => {
   if (type === 'loading') {

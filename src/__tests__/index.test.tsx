@@ -1,5 +1,12 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { AccessibilityInfo, StyleSheet } from 'react-native';
+import {
+  AccessibilityInfo,
+  Keyboard,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import Toast, {
   showError,
   showSuccess,
@@ -19,7 +26,7 @@ const advance = async (ms: number) => {
   }
 };
 
-const touch = (y: number, time: number) => ({
+const touch = (x: number, y: number, time: number) => ({
   nativeEvent: { touches: [{}], changedTouches: [{}] },
   touchHistory: {
     numberActiveTouches: 1,
@@ -31,7 +38,7 @@ const touch = (y: number, time: number) => ({
         startPageX: 0,
         startPageY: 0,
         startTimeStamp: 0,
-        currentPageX: 0,
+        currentPageX: x,
         currentPageY: y,
         currentTimeStamp: time,
         previousPageX: 0,
@@ -43,13 +50,14 @@ const touch = (y: number, time: number) => ({
 });
 
 const grab = () =>
-  fireEvent(screen.getByText('Hello'), 'responderGrant', touch(0, 1));
+  fireEvent(screen.getByText('Hello'), 'responderGrant', touch(0, 0, 1));
 
-const dragTo = (y: number) =>
-  fireEvent(screen.getByText('Hello'), 'responderMove', touch(y, 1000));
+const drag = (x: number, y: number) =>
+  fireEvent(screen.getByText('Hello'), 'responderMove', touch(x, y, 1000));
+const dragTo = (y: number) => drag(0, y);
 
 const letGo = () =>
-  fireEvent(screen.getByText('Hello'), 'responderRelease', touch(0, 1001));
+  fireEvent(screen.getByText('Hello'), 'responderRelease', touch(0, 0, 1001));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -189,12 +197,29 @@ it.each([
   });
 });
 
-it('applies offset to the chosen edge', async () => {
-  await render(<Toast position="bottom" offset={12} />);
+const getStackStyle = (position: 'top' | 'bottom') =>
+  StyleSheet.flatten(screen.getByTestId(`toast-stack-${position}`).props.style);
 
-  expect(StyleSheet.flatten(screen.toJSON()?.props.style)).toMatchObject({
-    bottom: 12,
+it('applies a number offset only to the main position', async () => {
+  await render(<Toast position="bottom" offset={12} />);
+  await show(() => {
+    toast('Bottom');
+    toast({ message: 'Top', position: 'top' });
   });
+
+  expect(getStackStyle('bottom')).toMatchObject({ bottom: 12 });
+  expect(getStackStyle('top').top).not.toBe(12);
+});
+
+it('applies an offset per edge', async () => {
+  await render(<Toast offset={{ top: 5, bottom: 7 }} />);
+  await show(() => {
+    toast('Top');
+    toast({ message: 'Bottom', position: 'bottom' });
+  });
+
+  expect(getStackStyle('top')).toMatchObject({ top: 5 });
+  expect(getStackStyle('bottom')).toMatchObject({ bottom: 7 });
 });
 
 it('keeps animation defaults for keys set to undefined', () => {
@@ -393,4 +418,101 @@ it('announces toasts on iOS', async () => {
   });
 
   expect(announce).toHaveBeenCalledWith('error, Oops, Hello');
+});
+
+it('shows a plain toast without a type', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast('Hello');
+  });
+
+  expect(screen.getByTestId('toast-default')).toBeTruthy();
+  expect(screen.getByLabelText('Hello')).toBeTruthy();
+});
+
+it('keeps separate stacks for top and bottom', async () => {
+  await render(<Toast maxToasts={1} />);
+  await show(() => {
+    toast('Top');
+    toast({ message: 'Bottom', position: 'bottom' });
+  });
+
+  await advance(400);
+  expect(screen.getByText('Top')).toBeTruthy();
+  expect(screen.getByText('Bottom')).toBeTruthy();
+});
+
+it('keeps the position of an updated toast', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast.loading({ id: 'save', message: 'Saving', position: 'bottom' });
+  });
+  await show(() => {
+    toast.success({ id: 'save', message: 'Saved' });
+  });
+
+  expect(screen.getByTestId('toast-stack-bottom')).toBeTruthy();
+  expect(screen.queryByTestId('toast-stack-top')).toBeNull();
+});
+
+it.each([-120, 120])('dismisses on a sideways swipe of %d', async (x) => {
+  await render(<Toast />);
+  await show(() => {
+    toast('Hello');
+  });
+  await grab();
+  await drag(x, 10);
+  await letGo();
+
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('renders custom content that can dismiss itself', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast.custom(({ dismiss }) => <Text onPress={dismiss}>Custom</Text>, {
+      duration: Infinity,
+    });
+  });
+  await advance(10000);
+  expect(screen.getByTestId('toast-custom')).toBeTruthy();
+
+  await fireEvent.press(screen.getByText('Custom'));
+  await advance(400);
+  expect(screen.queryByText('Custom')).toBeNull();
+});
+
+it('uses the overlay on iOS only', async () => {
+  const Overlay = ({ children }: { children?: React.ReactNode }) => (
+    <View testID="overlay">{children}</View>
+  );
+  const { rerender } = await render(<Toast overlay={Overlay} />);
+  // mounted only with a toast, so that it lands above an open modal
+  expect(screen.queryByTestId('overlay')).toBeNull();
+  await show(() => {
+    toast('Hello');
+  });
+  expect(screen.getByTestId('overlay')).toBeTruthy();
+
+  const os = jest.replaceProperty(Platform, 'OS', 'android');
+  await rerender(<Toast overlay={Overlay} />);
+  expect(screen.queryByTestId('overlay')).toBeNull();
+  expect(screen.getByText('Hello')).toBeTruthy();
+  os.restore();
+});
+
+it('listens to the keyboard only for bottom toasts', async () => {
+  const listen = jest.spyOn(Keyboard, 'addListener');
+  await render(<Toast />);
+  await show(() => {
+    toast('Top');
+  });
+  expect(listen).not.toHaveBeenCalled();
+
+  await show(() => {
+    toast({ message: 'Bottom', position: 'bottom' });
+  });
+  expect(listen).toHaveBeenCalledWith('keyboardWillShow', expect.any(Function));
+  listen.mockRestore();
 });

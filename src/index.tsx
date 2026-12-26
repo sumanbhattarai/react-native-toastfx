@@ -10,8 +10,12 @@ export const showWarning = toast.warning;
 export const showInfo = toast.info;
 
 export type {
+  CustomToastContent,
+  CustomToastHelpers,
+  CustomToastOptions,
   ToastAction,
   ToastAnimationConfig,
+  ToastIconType,
   ToastInput,
   ToastOptions,
   ToastPosition,

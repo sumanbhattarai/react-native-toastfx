@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  Platform,
-  StatusBar,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { Platform, StatusBar, useColorScheme } from 'react-native';
 import { registerHost, type ToastEvent } from './store';
 import { PALETTES } from './theme';
-import { ToastItem } from './ToastItem';
+import { ToastStack } from './ToastStack';
 import type { ToastEntry, ToastPosition, ToastProps } from './types';
+
+const POSITIONS: ToastPosition[] = ['top', 'bottom'];
 
 const DEFAULT_OFFSETS: Record<ToastPosition, number> = {
   top: Platform.OS === 'ios' ? 60 : (StatusBar.currentHeight ?? 24) + 16,
@@ -17,24 +13,16 @@ const DEFAULT_OFFSETS: Record<ToastPosition, number> = {
   bottom: Platform.select({ ios: 50, android: 64, default: 24 }),
 };
 
-// toasts are kept oldest first, so the newest one is drawn on top
-const getStackIndex = (toasts: ToastEntry[], position: number): number =>
-  toasts.slice(position + 1).filter((toast) => !toast.isLeaving).length;
-
 const Toast = ({
   position = 'top',
-  offset = DEFAULT_OFFSETS[position],
+  offset,
   theme = 'system',
   maxToasts = 3,
   dismissible = true,
-  accentColors,
-  toastStyle,
-  titleStyle,
-  messageStyle,
-  animationConfig,
+  overlay: Overlay,
+  ...stackProps
 }: ToastProps) => {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
-  const [frontHeight, setFrontHeight] = useState<number>();
   const lastKey = useRef(0);
 
   const systemScheme = useColorScheme();
@@ -64,6 +52,8 @@ const Toast = ({
                 isVisible(toast)
                   ? {
                       ...event.toast,
+                      // an update that names no position stays where it is
+                      position: event.toast.position ?? toast.position,
                       key: toast.key,
                       revision: key,
                       isLeaving: false,
@@ -91,52 +81,45 @@ const Toast = ({
     setToasts((prev) => prev.filter((toast) => toast.key !== key));
   }, []);
 
-  return (
-    <View style={[styles.wrapper, { [position]: offset }]}>
-      <View style={[styles.stack, { height: frontHeight }]}>
-        {toasts.map((toast, index) => {
-          const stackIndex = getStackIndex(toasts, index);
-          return (
-            <ToastItem
-              key={toast.key}
-              toast={toast}
-              stackIndex={stackIndex}
-              isOverflowing={stackIndex >= maxToasts}
-              frontHeight={frontHeight}
-              position={position}
-              palette={palette}
-              accentColor={accentColors?.[toast.type]}
-              dismissible={dismissible}
-              onFrontLayout={setFrontHeight}
-              onDismiss={dismissToast}
-              onRemove={removeToast}
-              toastStyle={toastStyle}
-              titleStyle={titleStyle}
-              messageStyle={messageStyle}
-              animationConfig={animationConfig}
-            />
-          );
-        })}
-      </View>
-    </View>
+  // Nothing is rendered while idle. This also matters for the overlay: it has to
+  // mount after a modal has opened to end up above it.
+  if (toasts.length === 0) return null;
+
+  const getOffset = (edge: ToastPosition): number => {
+    const custom =
+      typeof offset === 'object'
+        ? offset[edge]
+        : edge === position
+          ? offset
+          : undefined;
+    return custom ?? DEFAULT_OFFSETS[edge];
+  };
+
+  const stacks = POSITIONS.map((edge) => {
+    const edgeToasts = toasts.filter(
+      (toast) => (toast.position ?? position) === edge
+    );
+    return edgeToasts.length > 0 ? (
+      <ToastStack
+        {...stackProps}
+        key={edge}
+        toasts={edgeToasts}
+        position={edge}
+        offset={getOffset(edge)}
+        maxToasts={maxToasts}
+        dismissible={dismissible}
+        palette={palette}
+        onDismiss={dismissToast}
+        onRemove={removeToast}
+      />
+    ) : null;
+  });
+
+  return Overlay && Platform.OS === 'ios' ? (
+    <Overlay>{stacks}</Overlay>
+  ) : (
+    <>{stacks}</>
   );
 };
-
-const styles = StyleSheet.create({
-  wrapper: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    paddingHorizontal: 16,
-    zIndex: 9999,
-    pointerEvents: 'box-none',
-  },
-  stack: {
-    width: '100%',
-    maxWidth: 440,
-    alignSelf: 'center',
-    pointerEvents: 'box-none',
-  },
-});
 
 export default Toast;

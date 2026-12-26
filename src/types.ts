@@ -1,8 +1,12 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import type { WithSpringConfig } from 'react-native-reanimated';
 
-export type ToastType = 'success' | 'error' | 'warning' | 'info' | 'loading';
+export type ToastType =
+  'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
+
+/** Types that come with an icon. */
+export type ToastIconType = Exclude<ToastType, 'default'>;
 
 export type ToastPosition = 'top' | 'bottom';
 
@@ -24,6 +28,10 @@ export interface ToastOptions {
   action?: ToastAction;
   /** Replaces the built-in icon. Pass `null` for no icon. */
   icon?: ReactNode;
+  /** Overrides the `position` of `<Toast />` for this toast. */
+  position?: ToastPosition;
+  /** Style for this card, on top of `toastStyle`. */
+  style?: StyleProp<ViewStyle>;
   /** Runs when the toast is tapped, before it is dismissed. */
   onPress?: () => void;
   /** Runs once when the toast starts to leave, whatever the reason. */
@@ -39,7 +47,26 @@ export interface ToastPromiseMessages<T> {
   error: ToastInput | ((error: unknown) => ToastInput);
 }
 
+export interface CustomToastHelpers {
+  id: string;
+  dismiss: () => void;
+}
+
+export type CustomToastContent =
+  ReactNode | ((helpers: CustomToastHelpers) => ReactNode);
+
+export interface CustomToastOptions extends Pick<
+  ToastOptions,
+  'id' | 'duration' | 'position' | 'style' | 'onPress' | 'onDismiss'
+> {
+  /** What iOS screen readers announce, since custom content has no message. */
+  accessibilityLabel?: string;
+}
+
 export interface ToastPayload extends ToastOptions {
+  /** Set for `toast.custom`, and rendered instead of the icon and text. */
+  content?: CustomToastContent;
+  accessibilityLabel?: string;
   id: string;
   type: ToastType;
   duration: number;
@@ -68,20 +95,26 @@ export interface ToastProps {
   /** (default: 'top') */
   position?: ToastPosition;
   /**
-   * Distance from the top or bottom edge of the parent.
+   * Distance from the screen edge. A number applies to `position`; use an object
+   * to set both edges.
    *
    * @example
    * <Toast offset={useSafeAreaInsets().top + 8} />
    */
-  offset?: number;
+  offset?: number | { top?: number; bottom?: number };
+  /**
+   * Shows toasts above modals and native sheets on iOS. Pass
+   * `FullWindowOverlay` from react-native-screens. Ignored on other platforms.
+   */
+  overlay?: ComponentType<{ children: ReactNode }>;
   /** Follows the device appearance by default. (default: 'system') */
   theme?: 'system' | 'light' | 'dark';
   /** Toasts kept in the stack. The oldest leaves when there are more. (default: 3) */
   maxToasts?: number;
-  /** Dismiss the front toast by tapping it or swiping it to the edge. (default: true) */
+  /** Dismiss the front toast by tapping it, or swiping it sideways or to the edge. (default: true) */
   dismissible?: boolean;
   /** Icon colors, for example to match your brand. */
-  accentColors?: Partial<Record<ToastType, string>>;
+  accentColors?: Partial<Record<ToastIconType, string>>;
   /** Style for the card, such as backgroundColor or borderRadius. */
   toastStyle?: StyleProp<ViewStyle>;
   titleStyle?: StyleProp<TextStyle>;

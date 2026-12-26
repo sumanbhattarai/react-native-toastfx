@@ -1,15 +1,22 @@
 import { dismiss, show } from './store';
-import type { ToastInput, ToastPromiseMessages, ToastType } from './types';
+import type {
+  CustomToastContent,
+  CustomToastOptions,
+  ToastInput,
+  ToastPromiseMessages,
+  ToastType,
+} from './types';
 
 const DEFAULT_DURATION = 4000;
 
 let lastId = 0;
+const createId = (): string => `toast-${++lastId}`;
 
 const createShow =
   (type: ToastType, defaultDuration = DEFAULT_DURATION) =>
   (input: ToastInput): string => {
     const options = typeof input === 'string' ? { message: input } : input;
-    const id = options.id ?? `toast-${++lastId}`;
+    const id = options.id ?? createId();
     show({
       ...options,
       id,
@@ -44,15 +51,34 @@ const promise = <T>(
   return task;
 };
 
-export const toast = {
+const custom = (
+  content: CustomToastContent,
+  options: CustomToastOptions = {}
+): string => {
+  const id = options.id ?? createId();
+  show({
+    ...options,
+    id,
+    type: 'default',
+    message: '',
+    content,
+    duration: options.duration ?? DEFAULT_DURATION,
+  });
+  return id;
+};
+
+/** Call it directly for a plain toast without an icon. */
+export const toast = Object.assign(createShow('default'), {
   success,
   error,
   warning: createShow('warning'),
   info: createShow('info'),
+  /** Shows your own component inside the toast card. */
+  custom,
   /** Stays open until you dismiss it or show another toast with the same id. */
   loading,
   /** Shows a loading toast that turns into a success or error toast. */
   promise,
   /** Dismisses one toast, or all of them when called without an id. */
   dismiss,
-};
+});
