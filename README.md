@@ -22,6 +22,7 @@ Beautiful, animated toast notifications for React Native — powered by [Reanima
 - 🎛️ Global `titleStyle` and `messageStyle` overrides
 - 🎬 Fully customisable animation via `animationConfig` + built-in presets
 - ⏱️ Configurable auto-dismiss duration
+- 👆 Tap or swipe up to dismiss
 - 📦 Full TypeScript support
 - ✅ Works with Expo and bare React Native
 
@@ -113,6 +114,7 @@ Mount this **once** at the root of your app. It listens to the global event emit
 | `titleStyle`      | `TextStyle`            | ❌       | —                                            | Override text style for the title across all toasts    |
 | `messageStyle`    | `TextStyle`            | ❌       | —                                            | Override text style for the message across all toasts  |
 | `topOffset`       | `number`               | ❌       | iOS: `60`, Android: status bar height + `16` | Distance from the top of the parent to the first toast |
+| `dismissible`     | `boolean`              | ❌       | `true`                                       | Tap or swipe up to dismiss the front toast             |
 | `animationConfig` | `ToastAnimationConfig` | ❌       | —                                            | Full control over spring physics and timing durations  |
 
 ```tsx
@@ -129,6 +131,10 @@ const insets = useSafeAreaInsets(); // from react-native-safe-area-context
 
 <Toast topOffset={insets.top + 8} />;
 ```
+
+### Dismissing a toast
+
+Tap the front toast or swipe it up to dismiss it early. Holding or dragging it pauses the countdown, which continues when you let go. Pass `dismissible={false}` to turn this off.
 
 ---
 
@@ -286,6 +292,7 @@ Reanimated 4 requires the New Architecture. Each Reanimated release supports spe
 
 - Upgrade to Reanimated 4, install `react-native-worklets`, and enable the New Architecture. Reanimated 3 is no longer supported.
 - `eventemitter3` is now bundled as a dependency. Remove it from your app if nothing else uses it.
+- Toasts can now be dismissed by tapping or swiping up. Pass `dismissible={false}` to keep the v1 behaviour.
 - The show functions and existing `<Toast />` props are unchanged.
 
 ---
