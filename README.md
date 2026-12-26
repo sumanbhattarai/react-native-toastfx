@@ -1,282 +1,248 @@
-# 🍞 react-native-toastfx
+# react-native-toastfx
 
-Beautiful, animated toast notifications for React Native — powered by [Reanimated 4](https://docs.swmansion.com/react-native-reanimated/).
+Polished toast notifications for React Native and Expo. Promise toasts, action buttons, stacking, swipe to dismiss, and light and dark mode, animated with [Reanimated 4](https://docs.swmansion.com/react-native-reanimated/).
 
 [![npm version](https://img.shields.io/npm/v/react-native-toastfx)](https://www.npmjs.com/package/react-native-toastfx)
 [![npm downloads](https://img.shields.io/npm/dm/react-native-toastfx)](https://www.npmjs.com/package/react-native-toastfx)
 [![license](https://img.shields.io/npm/l/react-native-toastfx)](./LICENSE)
 
-> Stacked. Smooth. Fully typed.
+<img src="./assets/preview.gif" width="400" alt="A loading toast, a toast with an Undo button and an error toast stacking on an iPhone" />
 
-<img src="./assets/preview.gif" width="300" />
-
----
-
-## ✨ Features
-
-- 🎨 Three toast types — `success`, `warning`, `error`
-- 🪄 Fluid spring animations powered by Reanimated 4
-- 📚 Smart stacking — newest toast always on top, max 3 at once
-- 👻 Progressive opacity fade — older toasts ghost out
-- ✏️ Custom `title` and `message` per toast
-- 🎛️ Global `titleStyle` and `messageStyle` overrides
-- 🎬 Fully customisable animation via `animationConfig` + built-in presets
-- ⏱️ Configurable auto-dismiss duration
-- 👆 Tap or swipe up to dismiss
-- 📦 Full TypeScript support
-- ✅ Works with Expo and bare React Native
-
----
-
-## 📦 Installation
-
-```sh
-yarn add react-native-toastfx react-native-reanimated react-native-worklets
+```tsx
+toast.success('Profile saved');
 ```
 
-Then add the worklets Babel plugin to your `babel.config.js` — **it must be the last plugin**:
+## Why toastfx
+
+- **Call it from anywhere.** No hooks, context or refs. It works in API clients and stores too.
+- **Async built in.** `toast.promise` goes from loading to success or error in one call.
+- **Undo and other actions.** Add a button to any toast.
+- **Feels native.** Swipe or tap to dismiss, hold to pause, and a compact stack.
+- **Fits your app.** Light and dark mode, top or bottom, your own colors, fonts and icons.
+- **Works in modals.** Toasts show above a React Native `Modal` instead of behind it.
+- **Accessible.** Announced by screen readers, and respects the reduced motion setting.
+- **Light.** No runtime dependencies, and no native code beyond Reanimated.
+- **Everywhere.** iOS, Android and web, with Expo or bare React Native. Fully typed.
+
+## Installation
+
+With Expo:
+
+```sh
+npx expo install react-native-toastfx react-native-reanimated react-native-worklets
+```
+
+With bare React Native:
+
+```sh
+npm install react-native-toastfx react-native-reanimated react-native-worklets
+```
+
+Then add the worklets plugin **last** in `babel.config.js`, and rebuild the app. `babel-preset-expo` already does this for you.
 
 ```js
 module.exports = {
-  presets: ['babel-preset-expo'], // or 'module:@react-native/babel-preset'
-  plugins: [
-    'react-native-worklets/plugin', // ← must be last
-  ],
+  presets: ['module:@react-native/babel-preset'],
+  plugins: ['react-native-worklets/plugin'],
 };
 ```
 
-> For Expo managed workflow, run `npx expo install react-native-reanimated react-native-worklets` to get the SDK-compatible versions.
+## Quick start
 
----
-
-## 🚀 Quick Start
-
-### 1. Mount `<Toast />` once at your app root
+Mount `<Toast />` once, after the rest of your app:
 
 ```tsx
-// App.tsx
-import { View } from 'react-native';
 import Toast from 'react-native-toastfx';
 
 export default function App() {
   return (
     <View style={{ flex: 1 }}>
       <YourApp />
-      <Toast /> {/* ← mount once, above everything */}
+      <Toast />
     </View>
   );
 }
 ```
 
-### 2. Trigger toasts from anywhere
+Show toasts from anywhere:
 
 ```tsx
-import { showSuccess, showError, showWarning } from 'react-native-toastfx';
+import { toast } from 'react-native-toastfx';
 
-// Minimal
-showSuccess({ message: 'Profile saved!' });
+toast.success('Profile saved');
+toast.info('New version available');
+toast.warning({ title: 'Storage almost full', message: '200 MB left.' });
+toast.error({ title: 'Payment failed', message: 'Your card was declined.' });
+```
 
-// With custom title
-showError({ title: 'Uh oh!', message: 'Something went wrong.' });
+## Recipes
 
-// With custom duration
-showWarning({
-  title: 'Heads up',
-  message: 'Storage is almost full.',
-  duration: 2000,
+### Loading, then success or error
+
+```tsx
+toast.promise(uploadPhoto(file), {
+  loading: 'Uploading photo…',
+  success: (photo) => `${photo.name} uploaded`,
+  error: 'Upload failed',
 });
 ```
 
----
+It returns the promise you passed in, so you can still `await` it.
 
-## 📖 API
+### Undo button
 
-### `showSuccess(options)`
+```tsx
+toast.info({
+  message: 'Conversation archived',
+  action: { label: 'Undo', onPress: restoreConversation },
+});
+```
 
-### `showError(options)`
+### Update or dismiss a toast
 
-### `showWarning(options)`
+Every call returns an id. Reuse it to update the toast in place:
 
-| Prop       | Type     | Required | Default                               | Description                                 |
-| ---------- | -------- | -------- | ------------------------------------- | ------------------------------------------- |
-| `message`  | `string` | ✅       | —                                     | The body text of the toast                  |
-| `title`    | `string` | ❌       | `"Success"` / `"Error"` / `"Warning"` | Custom title — falls back to the type label |
-| `duration` | `number` | ❌       | `4000`                                | Auto-dismiss time in milliseconds           |
+```tsx
+const id = toast.loading('Connecting…');
 
----
+toast.success({ id, message: 'Connected' });
 
-### `<Toast />`
+toast.dismiss(id); // one toast
+toast.dismiss(); // all toasts
+```
 
-Mount this **once** at the root of your app. It listens to the global event emitter and renders toasts on top of all other content.
+### Avoid duplicates
 
-| Prop              | Type                   | Required | Default                                      | Description                                            |
-| ----------------- | ---------------------- | -------- | -------------------------------------------- | ------------------------------------------------------ |
-| `titleStyle`      | `TextStyle`            | ❌       | —                                            | Override text style for the title across all toasts    |
-| `messageStyle`    | `TextStyle`            | ❌       | —                                            | Override text style for the message across all toasts  |
-| `topOffset`       | `number`               | ❌       | iOS: `60`, Android: status bar height + `16` | Distance from the top of the parent to the first toast |
-| `dismissible`     | `boolean`              | ❌       | `true`                                       | Tap or swipe up to dismiss the front toast             |
-| `animationConfig` | `ToastAnimationConfig` | ❌       | —                                            | Full control over spring physics and timing durations  |
+Pass your own `id`. A second call updates the visible toast instead of adding another:
+
+```tsx
+toast.error({ id: 'offline', message: 'You are offline' });
+```
+
+### Keep a toast open
+
+```tsx
+toast.warning({ message: 'Update required', duration: Infinity });
+```
+
+### Open a screen on tap
+
+```tsx
+toast.info({
+  message: 'New message from Sam',
+  onPress: () => navigation.navigate('Chat'),
+});
+```
+
+### Show toasts above a modal
+
+A React Native `Modal` covers everything behind it. Mount another `<Toast />` inside, and it takes over while the modal is open:
+
+```tsx
+<Modal visible={isOpen}>
+  <CheckoutForm />
+  <Toast />
+</Modal>
+```
+
+### Match your brand
 
 ```tsx
 <Toast
-  titleStyle={{ fontFamily: 'Inter-Bold', fontSize: 13 }}
-  messageStyle={{ color: '#94a3b8', fontSize: 13 }}
+  accentColors={{ success: '#7c3aed' }}
+  toastStyle={{ borderRadius: 999, backgroundColor: '#faf5ff' }}
+  titleStyle={{ fontFamily: 'Inter-SemiBold' }}
+  messageStyle={{ fontFamily: 'Inter-Regular' }}
 />
 ```
 
-To follow the notch or Dynamic Island exactly, pass the safe area inset:
+Use your own icon for a single toast, or `null` for none:
 
 ```tsx
-const insets = useSafeAreaInsets(); // from react-native-safe-area-context
-
-<Toast topOffset={insets.top + 8} />;
+toast.success({ message: 'Order shipped', icon: <TruckIcon size={22} /> });
 ```
 
-### Dismissing a toast
+### Follow the safe area
 
-Tap the front toast or swipe it up to dismiss it early. Holding or dragging it pauses the countdown, which continues when you let go. Pass `dismissible={false}` to turn this off.
+The default offsets suit most phones. To match the notch or home indicator exactly:
 
----
+```tsx
+const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
-## 🎬 Animations
+<Toast offset={insets.top + 8} />;
+<Toast position="bottom" offset={insets.bottom + 8} />;
+```
 
-Each toast is animated with Reanimated 4 springs and timing functions:
+## API
 
-| Animation        | Detail                                                           |
-| ---------------- | ---------------------------------------------------------------- |
-| **Entry**        | Slides down from above with a spring bounce + fade in + scale up |
-| **Icon**         | Pops in with an overshoot spring + rotation unwind               |
-| **Progress bar** | Linearly drains over the toast's duration                        |
-| **Stack shift**  | Smoothly re-scales and fades when a new toast arrives            |
-| **Exit**         | Springs back up off-screen with a fade out                       |
+### `toast`
 
----
+| Method                             | Description                                                                                        |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `toast.success(input)`             | Shows a toast and returns its id. `input` is a message or a [`ToastOptions`](#toastoptions) object |
+| `toast.error(input)`               | Same                                                                                               |
+| `toast.warning(input)`             | Same                                                                                               |
+| `toast.info(input)`                | Same                                                                                               |
+| `toast.loading(input)`             | Same, with a spinner. Stays open until you update or dismiss it                                    |
+| `toast.promise(promise, messages)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions                |
+| `toast.dismiss(id?)`               | Dismisses one toast, or all of them without an id                                                  |
 
-## 🎛️ Animation Config
+`showSuccess`, `showError`, `showWarning` and `showInfo` are the same functions as `toast.success` and so on.
 
-Use the `animationConfig` prop to customise every spring and timing value independently.
+### `ToastOptions`
 
-### `ToastAnimationConfig`
+| Option      | Type                                     | Default                     | Description                                              |
+| ----------- | ---------------------------------------- | --------------------------- | -------------------------------------------------------- |
+| `message`   | `string`                                 | required                    | The text, up to 3 lines                                  |
+| `title`     | `string`                                 | —                           | Shown above the message                                  |
+| `duration`  | `number`                                 | `4000`, loading: `Infinity` | Auto-dismiss time in ms                                  |
+| `action`    | `{ label: string; onPress: () => void }` | —                           | Button on the right. Dismisses the toast after it runs   |
+| `icon`      | `ReactNode`                              | by type                     | Replaces the icon. `null` removes it                     |
+| `id`        | `string`                                 | generated                   | Reuse an id to update a visible toast                    |
+| `onPress`   | `() => void`                             | —                           | Runs on tap, before the toast is dismissed               |
+| `onDismiss` | `() => void`                             | —                           | Runs once when the toast starts to leave, for any reason |
 
-| Key                  | Type               | Default                                      | Description                     |
-| -------------------- | ------------------ | -------------------------------------------- | ------------------------------- |
-| `entrySpring`        | `WithSpringConfig` | `{ damping: 16, stiffness: 180, mass: 0.8 }` | Slide-in from top               |
-| `exitSpring`         | `WithSpringConfig` | `{ damping: 18, stiffness: 200 }`            | Slide-out on dismiss            |
-| `scaleSpring`        | `WithSpringConfig` | `{ damping: 14, stiffness: 200 }`            | Scale punch on entry            |
-| `stackSpring`        | `WithSpringConfig` | `{ damping: 14, stiffness: 180 }`            | Scale shift when toasts stack   |
-| `iconSpring`         | `WithSpringConfig` | `{ damping: 10, stiffness: 200 }`            | Icon pop animation              |
-| `fadeInDuration`     | `number`           | `250`                                        | Fade-in speed in ms             |
-| `fadeOutDuration`    | `number`           | `280`                                        | Fade-out speed in ms            |
-| `stackShiftDuration` | `number`           | `300`                                        | Stack opacity shift speed in ms |
+### `<Toast />`
 
-> **Tip:** Lower `damping` = bouncier. Higher `stiffness` = snappier. All keys are optional — unset keys fall back to their defaults.
+| Prop              | Type                                 | Default                                                                                  | Description                                       |
+| ----------------- | ------------------------------------ | ---------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| `position`        | `'top' \| 'bottom'`                  | `'top'`                                                                                  | Where toasts appear                               |
+| `offset`          | `number`                             | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from that edge                           |
+| `theme`           | `'system' \| 'light' \| 'dark'`      | `'system'`                                                                               | Follows the device appearance unless set          |
+| `maxToasts`       | `number`                             | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first |
+| `dismissible`     | `boolean`                            | `true`                                                                                   | Tap, or swipe to the edge, to dismiss             |
+| `accentColors`    | `Partial<Record<ToastType, string>>` | —                                                                                        | Icon colors by type                               |
+| `toastStyle`      | `ViewStyle`                          | —                                                                                        | Style for the card                                |
+| `titleStyle`      | `TextStyle`                          | —                                                                                        | Style for the title                               |
+| `messageStyle`    | `TextStyle`                          | —                                                                                        | Style for the message                             |
+| `animationConfig` | [`ToastAnimationConfig`](#animation) | —                                                                                        | Adjusts the motion                                |
 
-### Built-in Presets
+### Animation
 
-Four presets are exported as `TOAST_ANIMATION_PRESETS`:
-
-| Preset    | Feel                                  |
-| --------- | ------------------------------------- |
-| `default` | Balanced spring with subtle bounce    |
-| `bouncy`  | Exaggerated overshoot on every spring |
-| `snappy`  | Fast, sharp, no bounce                |
-| `gentle`  | Slow, soft, minimal movement          |
+Toasts slide and fade with no overshoot. Pick a preset or set your own values:
 
 ```tsx
 import Toast, { TOAST_ANIMATION_PRESETS } from 'react-native-toastfx';
 
-// Use a preset
-<Toast animationConfig={TOAST_ANIMATION_PRESETS.bouncy} />
-
-// Customise individual values
-<Toast animationConfig={{ entrySpring: { damping: 6, stiffness: 120 }, fadeInDuration: 150 }} />
-
-// Mix a preset with overrides
-<Toast animationConfig={{ ...TOAST_ANIMATION_PRESETS.snappy, fadeInDuration: 80 }} />
+<Toast animationConfig={TOAST_ANIMATION_PRESETS.snappy} />
+<Toast animationConfig={{ fadeInDuration: 120 }} />
 ```
 
----
+| Preset    | Feel                             |
+| --------- | -------------------------------- |
+| `default` | Smooth, no overshoot             |
+| `snappy`  | Quicker, for fast-moving screens |
+| `gentle`  | Slower and softer                |
+| `bouncy`  | A small, playful overshoot       |
 
-## 📚 Stack Behavior
+| Key               | Type               | Default                                      | Description                            |
+| ----------------- | ------------------ | -------------------------------------------- | -------------------------------------- |
+| `entrySpring`     | `WithSpringConfig` | `{ damping: 30, stiffness: 240, mass: 0.9 }` | Slide-in, and spring back after a drag |
+| `stackSpring`     | `WithSpringConfig` | `{ damping: 30, stiffness: 240, mass: 0.9 }` | Movement within the stack              |
+| `fadeInDuration`  | `number`           | `180`                                        | Fade-in time in ms                     |
+| `fadeOutDuration` | `number`           | `200`                                        | Fade-out and slide-out time in ms      |
 
-- Maximum **3 toasts** visible at once
-- New toasts appear at the **top**
-- When a 4th toast arrives, the **oldest is replaced**
-- Toasts progressively fade by age:
-
-| Position        | Opacity | Scale  |
-| --------------- | ------- | ------ |
-| Newest (top)    | `1.0`   | `1.00` |
-| Middle          | `0.55`  | `0.95` |
-| Oldest (bottom) | `0.25`  | `0.90` |
-
----
-
-## 🧩 Full Example
-
-```tsx
-import React from 'react';
-import { View, Button, StyleSheet } from 'react-native';
-import Toast, {
-  showSuccess,
-  showError,
-  showWarning,
-  TOAST_ANIMATION_PRESETS,
-} from 'react-native-toastfx';
-
-export default function App() {
-  return (
-    <View style={styles.container}>
-      <Button
-        title="Show Success"
-        onPress={() =>
-          showSuccess({
-            title: 'Saved!',
-            message: 'Your changes have been saved.',
-          })
-        }
-      />
-      <Button
-        title="Show Error"
-        onPress={() =>
-          showError({
-            message: 'Failed to connect. Please try again.',
-            duration: 4000,
-          })
-        }
-      />
-      <Button
-        title="Show Warning"
-        onPress={() =>
-          showWarning({
-            title: 'Low storage',
-            message: 'You are running out of space.',
-          })
-        }
-      />
-
-      <Toast
-        titleStyle={{ fontWeight: '800' }}
-        messageStyle={{ opacity: 0.85 }}
-        animationConfig={TOAST_ANIMATION_PRESETS.bouncy}
-      />
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    gap: 12,
-    padding: 24,
-  },
-});
-```
-
----
-
-## 🔧 Peer Dependencies
+## Requirements
 
 | Package                   | Version     |
 | ------------------------- | ----------- |
@@ -284,19 +250,29 @@ const styles = StyleSheet.create({
 | `react-native-reanimated` | `>= 4.0.0`  |
 | `react-native-worklets`   | `>= 0.4.0`  |
 
-Reanimated 4 requires the New Architecture. Each Reanimated release supports specific React Native and worklets versions — see its [compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/).
+Reanimated 4 needs the New Architecture. Each release supports specific React Native versions, listed in its [compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/).
 
----
+## Troubleshooting
 
-## ⬆️ Migrating from v1
+- **Nothing appears.** Check that `<Toast />` is mounted, and that it is the last child of a full-screen view.
+- **It appears behind a modal.** Mount a `<Toast />` [inside the modal](#show-toasts-above-a-modal).
+- **Worklets or Babel errors.** Make sure `react-native-worklets/plugin` is last, then clear the cache with `npx expo start --clear` or `npx react-native start --reset-cache`.
 
-- Upgrade to Reanimated 4, install `react-native-worklets`, and enable the New Architecture. Reanimated 3 is no longer supported.
-- `eventemitter3` is now bundled as a dependency. Remove it from your app if nothing else uses it.
-- Toasts can now be dismissed by tapping or swiping up. Pass `dismissible={false}` to keep the v1 behaviour.
-- The show functions and existing `<Toast />` props are unchanged.
+## Migrating from v1
 
----
+Existing `showSuccess`, `showError` and `showWarning` calls keep working. What changes:
 
-## 📄 License
+- **Requirements.** Reanimated 4, `react-native-worklets` and the New Architecture. Reanimated 3 is no longer supported.
+- **`eventemitter3`** is no longer needed. Remove it if nothing else uses it.
+- **Look.** Toasts follow light and dark mode. v1 was always dark: use `theme="dark"` to keep that.
+- **Titles.** A toast without a `title` shows only its message, not "Success", "Error" or "Warning".
+- **Gestures.** Toasts can be tapped or swiped away. Use `dismissible={false}` to turn that off.
+- **Animation.** `exitSpring`, `scaleSpring`, `iconSpring` and `stackShiftDuration` are gone, along with the progress bar and icon animation. Presets keep their names but are retuned.
+
+## Contributing
+
+Bug reports and pull requests are welcome. See the [contributing guide](./CONTRIBUTING.md).
+
+## License
 
 MIT © [Suman Bhattarai](https://github.com/sumanbhattarai)
