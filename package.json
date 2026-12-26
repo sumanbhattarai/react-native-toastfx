@@ -1,7 +1,7 @@
 {
   "name": "react-native-toastfx",
   "version": "1.1.0",
-  "description": "react-native-toastfx is a lightweight, fully customizable Toast notification library for React Native, supporting smooth animations and visual effects. It works in both Expo managed and React Native CLI apps, providing an easy-to-use global API to show temporary messages, alerts, or status notifications anywhere in your app.",
+  "description": "Toast notifications for React Native and Expo: promise and loading toasts, action buttons, stacking, swipe to dismiss, light and dark mode, and smooth Reanimated 4 motion. No extra native code, fully typed.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
@@ -12,6 +12,7 @@
     },
     "./package.json": "./package.json"
   },
+  "sideEffects": false,
   "files": [
     "src",
     "lib",
@@ -42,8 +43,21 @@
   },
   "keywords": [
     "react-native",
+    "expo",
+    "toast",
+    "toasts",
+    "toast-notification",
+    "notification",
+    "notifications",
+    "snackbar",
+    "alert",
+    "message",
+    "reanimated",
+    "ui",
     "ios",
-    "android"
+    "android",
+    "web",
+    "typescript"
   ],
   "repository": {
     "type": "git",
