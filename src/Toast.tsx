@@ -13,7 +13,6 @@ import Animated, {
   withSpring,
   withTiming,
   withSequence,
-  runOnJS,
   Easing,
   type WithSpringConfig,
 } from 'react-native-reanimated';
@@ -27,7 +26,6 @@ const MAX_TOASTS = 3;
 // Animated.View's JSX type is a deeply recursive generic that causes TS2589
 // under strict mode when combined with useAnimatedStyle return types.
 // This alias accepts any props, permanently cutting off the recursive check.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const AnimatedView = Animated.View as React.ComponentType<any>;
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -255,7 +253,7 @@ const ToastItem: React.FC<ToastItemProps> = ({
 
     const timer = setTimeout(() => {
       hide();
-      setTimeout(() => runOnJS(onHide)(toast.id), 320);
+      setTimeout(() => onHide(toast.id), 320);
     }, toast.duration);
 
     return () => clearTimeout(timer);
