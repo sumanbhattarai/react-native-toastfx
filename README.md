@@ -30,7 +30,7 @@ Beautiful, animated toast notifications for React Native — powered by [Reanima
 ## 📦 Installation
 
 ```sh
-yarn add react-native-toastfx react-native-reanimated react-native-worklets eventemitter3
+yarn add react-native-toastfx react-native-reanimated react-native-worklets
 ```
 
 Then add the worklets Babel plugin to your `babel.config.js` — **it must be the last plugin**:
@@ -108,17 +108,26 @@ showWarning({
 
 Mount this **once** at the root of your app. It listens to the global event emitter and renders toasts on top of all other content.
 
-| Prop              | Type                   | Required | Default | Description                                           |
-| ----------------- | ---------------------- | -------- | ------- | ----------------------------------------------------- |
-| `titleStyle`      | `TextStyle`            | ❌       | —       | Override text style for the title across all toasts   |
-| `messageStyle`    | `TextStyle`            | ❌       | —       | Override text style for the message across all toasts |
-| `animationConfig` | `ToastAnimationConfig` | ❌       | —       | Full control over spring physics and timing durations |
+| Prop              | Type                   | Required | Default                                      | Description                                            |
+| ----------------- | ---------------------- | -------- | -------------------------------------------- | ------------------------------------------------------ |
+| `titleStyle`      | `TextStyle`            | ❌       | —                                            | Override text style for the title across all toasts    |
+| `messageStyle`    | `TextStyle`            | ❌       | —                                            | Override text style for the message across all toasts  |
+| `topOffset`       | `number`               | ❌       | iOS: `60`, Android: status bar height + `16` | Distance from the top of the parent to the first toast |
+| `animationConfig` | `ToastAnimationConfig` | ❌       | —                                            | Full control over spring physics and timing durations  |
 
 ```tsx
 <Toast
   titleStyle={{ fontFamily: 'Inter-Bold', fontSize: 13 }}
   messageStyle={{ color: '#94a3b8', fontSize: 13 }}
 />
+```
+
+To follow the notch or Dynamic Island exactly, pass the safe area inset:
+
+```tsx
+const insets = useSafeAreaInsets(); // from react-native-safe-area-context
+
+<Toast topOffset={insets.top + 8} />;
 ```
 
 ---
@@ -263,12 +272,21 @@ const styles = StyleSheet.create({
 
 ## 🔧 Peer Dependencies
 
-| Package                   | Version    |
-| ------------------------- | ---------- |
-| `react-native`            | `>= 0.73`  |
-| `react-native-reanimated` | `>= 4.0.0` |
-| `react-native-worklets`   | `>= 0.1.0` |
-| `eventemitter3`           | `>= 5.0.0` |
+| Package                   | Version     |
+| ------------------------- | ----------- |
+| `react-native`            | `>= 0.78.0` |
+| `react-native-reanimated` | `>= 4.0.0`  |
+| `react-native-worklets`   | `>= 0.4.0`  |
+
+Reanimated 4 requires the New Architecture. Each Reanimated release supports specific React Native and worklets versions — see its [compatibility table](https://docs.swmansion.com/react-native-reanimated/docs/guides/compatibility/).
+
+---
+
+## ⬆️ Migrating from v1
+
+- Upgrade to Reanimated 4, install `react-native-worklets`, and enable the New Architecture. Reanimated 3 is no longer supported.
+- `eventemitter3` is now bundled as a dependency. Remove it from your app if nothing else uses it.
+- The show functions and existing `<Toast />` props are unchanged.
 
 ---
 
