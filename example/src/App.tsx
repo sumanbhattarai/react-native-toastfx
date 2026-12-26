@@ -1,12 +1,41 @@
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
-import { Button, Modal, StyleSheet, View } from 'react-native';
-import Toast, { toast } from 'react-native-toastfx';
+import {
+  Button,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { FullWindowOverlay } from 'react-native-screens';
+import Toast, { toast, type CustomToastHelpers } from 'react-native-toastfx';
 
 const save = () =>
   new Promise<{ name: string }>((resolve) =>
     setTimeout(() => resolve({ name: 'Holiday.jpg' }), 1500)
   );
+
+const InviteToast = ({ onReply }: { onReply: () => void }) => (
+  <View style={styles.invite}>
+    <View style={styles.avatar}>
+      <Text style={styles.avatarText}>S</Text>
+    </View>
+    <View style={styles.inviteText}>
+      <Text style={styles.inviteTitle}>Sam invited you</Text>
+      <Text style={styles.inviteMessage}>Design review, 3:00 PM</Text>
+    </View>
+    <Pressable onPress={onReply} style={styles.reply}>
+      <Text style={styles.replyText}>Join</Text>
+    </Pressable>
+  </View>
+);
+
+const renderInvite = ({ dismiss }: CustomToastHelpers) => (
+  <InviteToast onReply={dismiss} />
+);
 
 export default function App() {
   const [isDark, setIsDark] = useState(false);
@@ -51,6 +80,24 @@ export default function App() {
           })
         }
       />
+      <Button
+        title="Custom"
+        onPress={() =>
+          toast.custom(renderInvite, {
+            style: styles.inviteCard,
+            accessibilityLabel: 'Sam invited you to Design review',
+          })
+        }
+      />
+      <Button
+        title="Plain at bottom"
+        onPress={() => toast({ message: 'Link copied', position: 'bottom' })}
+      />
+      <TextInput
+        placeholder="Focus to open the keyboard"
+        placeholderTextColor="#94a3b8"
+        style={styles.input}
+      />
       <Button title="Dismiss all" onPress={() => toast.dismiss()} />
       <Button title="Position" onPress={() => setIsBottom(!isBottom)} />
       <Button title="Theme" onPress={() => setIsDark(!isDark)} />
@@ -67,12 +114,15 @@ export default function App() {
             onPress={() => toast.warning('Shown above the modal')}
           />
           <Button title="Close" onPress={() => setIsModalOpen(false)} />
-          <Toast theme={theme} position={position} />
+          {/* iOS uses the overlay below instead */}
+          {Platform.OS === 'ios' ? null : (
+            <Toast theme={theme} position={position} />
+          )}
         </View>
       </Modal>
 
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Toast theme={theme} position={position} />
+      <Toast theme={theme} position={position} overlay={FullWindowOverlay} />
     </View>
   );
 }
@@ -84,6 +134,56 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 12,
     backgroundColor: '#f8fafc',
+  },
+  input: {
+    width: 240,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#cbd5e1',
+    borderRadius: 8,
+    color: '#64748b',
+  },
+  inviteCard: {
+    backgroundColor: '#4f46e5',
+    borderWidth: 0,
+  },
+  invite: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    padding: 14,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#818cf8',
+  },
+  avatarText: {
+    color: '#ffffff',
+    fontWeight: '700',
+  },
+  inviteText: {
+    flex: 1,
+  },
+  inviteTitle: {
+    color: '#ffffff',
+    fontWeight: '600',
+  },
+  inviteMessage: {
+    color: '#c7d2fe',
+  },
+  reply: {
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 999,
+    backgroundColor: '#ffffff',
+  },
+  replyText: {
+    color: '#4f46e5',
+    fontWeight: '600',
   },
   dark: {
     backgroundColor: '#0b0b0d',
