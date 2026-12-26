@@ -1,68 +1,96 @@
-import type { StyleProp, TextStyle } from 'react-native';
+import type { ReactNode } from 'react';
+import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import type { WithSpringConfig } from 'react-native-reanimated';
 
-export type ToastType = 'success' | 'warning' | 'error';
+export type ToastType = 'success' | 'error' | 'warning' | 'info' | 'loading';
 
-export interface ToastOptions {
-  /** Falls back to the type label ("Success", "Error", "Warning") */
-  title?: string;
-  message: string;
-  /** Auto-dismiss time in ms (default: 4000) */
-  duration?: number;
+export type ToastPosition = 'top' | 'bottom';
+
+export interface ToastAction {
+  label: string;
+  /** The toast is dismissed after this runs. */
+  onPress: () => void;
 }
 
-export interface ToastPayload {
-  type: ToastType;
+export interface ToastOptions {
+  /** Reuse an id to update a visible toast instead of adding another one. */
+  id?: string;
+  /** Shown above the message. Leave it out for a single-line toast. */
   title?: string;
   message: string;
+  /** Auto-dismiss time in ms. Use `Infinity` to keep it open. (default: 4000, loading: Infinity) */
+  duration?: number;
+  /** Button on the right, for example "Undo". */
+  action?: ToastAction;
+  /** Replaces the built-in icon. Pass `null` for no icon. */
+  icon?: ReactNode;
+  /** Runs when the toast is tapped, before it is dismissed. */
+  onPress?: () => void;
+  /** Runs once when the toast starts to leave, whatever the reason. */
+  onDismiss?: () => void;
+}
+
+/** A message, or an object when you need more than a message. */
+export type ToastInput = string | ToastOptions;
+
+export interface ToastPromiseMessages<T> {
+  loading: ToastInput;
+  success: ToastInput | ((value: T) => ToastInput);
+  error: ToastInput | ((error: unknown) => ToastInput);
+}
+
+export interface ToastPayload extends ToastOptions {
+  id: string;
+  type: ToastType;
   duration: number;
 }
 
 export interface ToastEntry extends ToastPayload {
-  id: number;
+  /** Unique per card, unlike `id`, which can be reused while an old card is leaving. */
+  key: number;
+  /** Changes when the toast is updated in place. */
+  revision: number;
+  isLeaving: boolean;
 }
 
 export interface ToastAnimationConfig {
-  /** Slide-in from top. Lower damping = bouncier. (default: { damping: 16, stiffness: 180, mass: 0.8 }) */
+  /** Slide-in. Lower damping = bouncier. (default: { damping: 30, stiffness: 240, mass: 0.9 }) */
   entrySpring?: WithSpringConfig;
-  /** Slide-out to top on dismiss. (default: { damping: 18, stiffness: 200 }) */
-  exitSpring?: WithSpringConfig;
-  /** Scale punch on entry. (default: { damping: 14, stiffness: 200 }) */
-  scaleSpring?: WithSpringConfig;
-  /** Scale shift when toasts stack behind each other. (default: { damping: 14, stiffness: 180 }) */
+  /** Movement of toasts within the stack. (default: { damping: 30, stiffness: 240, mass: 0.9 }) */
   stackSpring?: WithSpringConfig;
-  /** Icon pop/bounce on entry. (default: { damping: 10, stiffness: 200 }) */
-  iconSpring?: WithSpringConfig;
-  /** Fade-in duration on entry in ms. (default: 250) */
+  /** Fade-in duration in ms. (default: 180) */
   fadeInDuration?: number;
-  /** Fade-out + scale-out duration on dismiss in ms. (default: 280) */
+  /** Fade-out and slide-out duration in ms. (default: 200) */
   fadeOutDuration?: number;
-  /** Stack opacity shift duration in ms. (default: 300) */
-  stackShiftDuration?: number;
 }
 
 export interface ToastProps {
-  /** Override style for the title text across all toasts */
-  titleStyle?: StyleProp<TextStyle>;
-  /** Override style for the message text across all toasts */
-  messageStyle?: StyleProp<TextStyle>;
+  /** (default: 'top') */
+  position?: ToastPosition;
   /**
-   * Distance from the top of the parent to the first toast.
-   * Defaults to 60 on iOS and the status bar height + 16 on Android.
+   * Distance from the top or bottom edge of the parent.
    *
    * @example
-   * <Toast topOffset={useSafeAreaInsets().top + 8} />
+   * <Toast offset={useSafeAreaInsets().top + 8} />
    */
-  topOffset?: number;
-  /** Dismiss the front toast by tapping it or swiping it up. (default: true) */
+  offset?: number;
+  /** Follows the device appearance by default. (default: 'system') */
+  theme?: 'system' | 'light' | 'dark';
+  /** Toasts kept in the stack. The oldest leaves when there are more. (default: 3) */
+  maxToasts?: number;
+  /** Dismiss the front toast by tapping it or swiping it to the edge. (default: true) */
   dismissible?: boolean;
+  /** Icon colors, for example to match your brand. */
+  accentColors?: Partial<Record<ToastType, string>>;
+  /** Style for the card, such as backgroundColor or borderRadius. */
+  toastStyle?: StyleProp<ViewStyle>;
+  titleStyle?: StyleProp<TextStyle>;
+  messageStyle?: StyleProp<TextStyle>;
   /**
-   * Full control over spring physics and timing durations.
    * Use `TOAST_ANIMATION_PRESETS` for ready-made options, or build your own.
    *
    * @example
-   * <Toast animationConfig={TOAST_ANIMATION_PRESETS.bouncy} />
-   * <Toast animationConfig={{ entrySpring: { damping: 6, stiffness: 120 }, fadeInDuration: 150 }} />
+   * <Toast animationConfig={TOAST_ANIMATION_PRESETS.snappy} />
    */
   animationConfig?: ToastAnimationConfig;
 }

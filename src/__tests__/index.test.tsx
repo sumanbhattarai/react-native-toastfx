@@ -1,19 +1,23 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StyleSheet } from 'react-native';
+import { AccessibilityInfo, StyleSheet } from 'react-native';
 import Toast, {
   showError,
   showSuccess,
   showWarning,
+  toast,
   TOAST_ANIMATION_PRESETS,
 } from '..';
 import { resolveAnimationConfig } from '../animations';
-import { TOAST_EVENT, toastEmitter } from '../toastEmitter';
 
 const show = (fn: () => void) => act(async () => fn());
-const advance = (ms: number) =>
-  act(async () => {
-    jest.advanceTimersByTime(ms);
-  });
+// in steps, so React can re-render between timers as it would in real time
+const advance = async (ms: number) => {
+  for (let left = ms; left > 0; left -= 20) {
+    await act(async () => {
+      jest.advanceTimersByTime(Math.min(left, 20));
+    });
+  }
+};
 
 const touch = (y: number, time: number) => ({
   nativeEvent: { touches: [{}], changedTouches: [{}] },
@@ -52,39 +56,46 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  // toasts queued without a host live in a module and would leak across tests
+  toast.dismiss();
   jest.useRealTimers();
 });
 
 it.each([
-  [showSuccess, 'Success'],
-  [showError, 'Error'],
-  [showWarning, 'Warning'],
-])('falls back to the type label as title', async (showToast, label) => {
-  await render(<Toast />);
-  await show(() => showToast({ message: 'Hello' }));
+  [showSuccess, 'success, Hello'],
+  [showError, 'error, Hello'],
+  [showWarning, 'warning, Hello'],
+])(
+  'announces the type and message without a title',
+  async (showToast, label) => {
+    await render(<Toast />);
+    await show(() => showToast({ message: 'Hello' }));
 
-  expect(screen.getByText(label)).toBeTruthy();
-  expect(screen.getByText('Hello')).toBeTruthy();
-});
+    expect(screen.getByLabelText(label)).toBeTruthy();
+    expect(screen.getByText('Hello')).toBeTruthy();
+  }
+);
 
-it('shows a custom title', async () => {
+it('shows a title', async () => {
   await render(<Toast />);
   await show(() => showError({ title: 'Uh oh', message: 'Hello' }));
 
   expect(screen.getByText('Uh oh')).toBeTruthy();
-  expect(screen.queryByText('Error')).toBeNull();
+  expect(screen.getByText('Hello')).toBeTruthy();
 });
 
-it('keeps the three newest toasts, newest first', async () => {
+it('keeps the three newest toasts, newest drawn last', async () => {
   await render(<Toast />);
   await show(() => {
     for (const n of [1, 2, 3, 4]) showSuccess({ message: `toast ${n}` });
   });
 
+  await advance(300);
+
   const messages = screen
     .getAllByText(/^toast \d$/)
     .map((node) => node.props.children);
-  expect(messages).toEqual(['toast 4', 'toast 3', 'toast 2']);
+  expect(messages).toEqual(['toast 2', 'toast 3', 'toast 4']);
 });
 
 it('uses the default duration when duration is undefined', async () => {
@@ -101,7 +112,7 @@ it('stays mounted until a slow fade-out has finished', async () => {
   await render(<Toast animationConfig={TOAST_ANIMATION_PRESETS.gentle} />);
   await show(() => showSuccess({ message: 'Hello', duration: 1000 }));
 
-  await advance(1399);
+  await advance(1299);
   expect(screen.getByText('Hello')).toBeTruthy();
   await advance(100);
   expect(screen.queryByText('Hello')).toBeNull();
@@ -154,22 +165,35 @@ it('ignores touches when dismissible is false', async () => {
   expect(screen.getByText('Hello')).toBeTruthy();
 });
 
-it('stops listening and clears its timers on unmount', async () => {
+it('clears its timers on unmount', async () => {
+  const clear = jest.spyOn(globalThis, 'clearTimeout');
   const { unmount } = await render(<Toast />);
   await show(() => showSuccess({ message: 'Hello', duration: 1000 }));
-  const clear = jest.spyOn(globalThis, 'clearTimeout');
+  clear.mockClear();
   await unmount();
 
-  expect(toastEmitter.listenerCount(TOAST_EVENT)).toBe(0);
   expect(clear).toHaveBeenCalled();
   clear.mockRestore();
 });
 
-it('applies topOffset', async () => {
-  await render(<Toast topOffset={12} />);
+it.each([
+  ['light', '#ffffff'],
+  ['dark', '#1f1f23'],
+] as const)('uses the %s theme', async (theme, backgroundColor) => {
+  await render(<Toast theme={theme} />);
+  await show(() => showSuccess({ message: 'Hello' }));
+
+  const card = screen.getByTestId('toast-success');
+  expect(StyleSheet.flatten(card.props.style)).toMatchObject({
+    backgroundColor,
+  });
+});
+
+it('applies offset to the chosen edge', async () => {
+  await render(<Toast position="bottom" offset={12} />);
 
   expect(StyleSheet.flatten(screen.toJSON()?.props.style)).toMatchObject({
-    top: 12,
+    bottom: 12,
   });
 });
 
@@ -180,5 +204,193 @@ it('keeps animation defaults for keys set to undefined', () => {
   });
 
   expect(config.fadeInDuration).toBe(80);
-  expect(config.fadeOutDuration).toBe(280);
+  expect(config.fadeOutDuration).toBe(200);
+});
+
+it('accepts a plain string and dismisses by id', async () => {
+  await render(<Toast />);
+  let id = '';
+  await show(() => {
+    id = toast.info('Hello');
+  });
+  expect(screen.getByText('Hello')).toBeTruthy();
+
+  await show(() => toast.dismiss(id));
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('dismisses every toast when called without an id', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast.info('One');
+    toast.loading('Two');
+  });
+  await show(() => toast.dismiss());
+
+  await advance(400);
+  expect(screen.queryByText('One')).toBeNull();
+  expect(screen.queryByText('Two')).toBeNull();
+});
+
+it('updates a toast in place when the id is reused', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast.loading({ id: 'save', message: 'Saving' });
+  });
+  await advance(10000);
+  expect(screen.getByText('Saving')).toBeTruthy();
+
+  await show(() => {
+    toast.success({ id: 'save', message: 'Saved' });
+  });
+  expect(screen.queryByText('Saving')).toBeNull();
+  expect(screen.getByTestId('toast-success')).toBeTruthy();
+
+  await advance(4400);
+  expect(screen.queryByText('Saved')).toBeNull();
+});
+
+it('shows the result of a resolved promise', async () => {
+  await render(<Toast />);
+  let resolve: (value: string) => void = () => {};
+  const task = new Promise<string>((r) => {
+    resolve = r;
+  });
+  let returned: Promise<string> | undefined;
+  await show(() => {
+    returned = toast.promise(task, {
+      loading: 'Uploading',
+      success: (name) => `${name} uploaded`,
+      error: 'Failed',
+    });
+  });
+  expect(returned).toBe(task);
+  expect(screen.getByText('Uploading')).toBeTruthy();
+
+  await show(() => resolve('photo'));
+  expect(screen.getByText('photo uploaded')).toBeTruthy();
+  expect(screen.queryByText('Uploading')).toBeNull();
+});
+
+it('shows the reason of a rejected promise', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast.promise(Promise.reject(new Error('offline')), {
+      loading: 'Uploading',
+      success: 'Uploaded',
+      error: (reason) => ({
+        title: 'Upload failed',
+        message: (reason as Error).message,
+      }),
+    });
+  });
+
+  expect(screen.getByText('Upload failed')).toBeTruthy();
+  expect(screen.getByText('offline')).toBeTruthy();
+});
+
+it('runs the action once and dismisses', async () => {
+  const onPress = jest.fn();
+  const onDismiss = jest.fn();
+  await render(<Toast />);
+  await show(() => {
+    toast.info({
+      message: 'Archived',
+      action: { label: 'Undo', onPress },
+      onDismiss,
+    });
+  });
+  const button = screen.getByText('Undo');
+  await fireEvent.press(button);
+  await fireEvent.press(button);
+
+  await advance(400);
+  expect(onPress).toHaveBeenCalledTimes(1);
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+  expect(screen.queryByText('Archived')).toBeNull();
+});
+
+it('calls onPress on tap even when not dismissible', async () => {
+  const onPress = jest.fn();
+  await render(<Toast dismissible={false} />);
+  await show(() => {
+    toast.info({ message: 'Hello', onPress });
+  });
+  await grab();
+  await letGo();
+
+  expect(onPress).toHaveBeenCalledTimes(1);
+});
+
+it('swipes down to dismiss at the bottom', async () => {
+  await render(<Toast position="bottom" />);
+  await show(() => {
+    toast.info('Hello');
+  });
+  await grab();
+  await dragTo(50);
+  await letGo();
+
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('shows toasts fired before <Toast /> mounted', async () => {
+  toast.info('Early');
+  await render(<Toast />);
+
+  expect(screen.getByText('Early')).toBeTruthy();
+});
+
+it('uses the most recently mounted host and moves updates to it', async () => {
+  const App = ({ isModalOpen }: { isModalOpen: boolean }) => (
+    <>
+      <Toast theme="light" />
+      {isModalOpen ? <Toast theme="dark" /> : null}
+    </>
+  );
+  const { rerender } = await render(<App isModalOpen={false} />);
+  await show(() => {
+    toast.loading({ id: 'save', message: 'Saving' });
+  });
+  await rerender(<App isModalOpen />);
+  await show(() => {
+    toast.success({ id: 'save', message: 'Saved' });
+  });
+
+  await advance(400);
+  expect(screen.queryByText('Saving')).toBeNull();
+  expect(screen.getAllByText('Saved')).toHaveLength(1);
+  expect(
+    StyleSheet.flatten(screen.getByTestId('toast-success').props.style)
+  ).toMatchObject({ backgroundColor: '#1f1f23' });
+
+  await rerender(<App isModalOpen={false} />);
+  await show(() => {
+    toast.info('Back at the root');
+  });
+  expect(screen.getByText('Back at the root')).toBeTruthy();
+});
+
+it('respects maxToasts', async () => {
+  await render(<Toast maxToasts={1} />);
+  await show(() => {
+    toast.info('One');
+    toast.info('Two');
+  });
+
+  await advance(400);
+  expect(screen.queryByText('One')).toBeNull();
+  expect(screen.getByText('Two')).toBeTruthy();
+});
+
+it('announces toasts on iOS', async () => {
+  const announce = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+  await render(<Toast />);
+  await show(() => {
+    toast.error({ title: 'Oops', message: 'Hello' });
+  });
+
+  expect(announce).toHaveBeenCalledWith('error, Oops, Hello');
 });

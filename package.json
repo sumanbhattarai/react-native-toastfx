@@ -58,9 +58,6 @@
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
-  "dependencies": {
-    "eventemitter3": "^5.0.4"
-  },
   "devDependencies": {
     "@babel/core": "^7.25.2",
     "@commitlint/config-conventional": "^21.3.0",

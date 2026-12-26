@@ -1,9 +1,21 @@
+import { toast } from './api';
+
 export { default } from './Toast';
+export { toast };
 export { TOAST_ANIMATION_PRESETS } from './animations';
-export { showSuccess, showError, showWarning } from './toastEmitter';
+
+export const showSuccess = toast.success;
+export const showError = toast.error;
+export const showWarning = toast.warning;
+export const showInfo = toast.info;
+
 export type {
+  ToastAction,
   ToastAnimationConfig,
+  ToastInput,
   ToastOptions,
+  ToastPosition,
+  ToastPromiseMessages,
   ToastProps,
   ToastType,
 } from './types';
