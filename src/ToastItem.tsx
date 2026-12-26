@@ -3,6 +3,7 @@ import { PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
+  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
@@ -82,6 +83,10 @@ export const ToastItem = ({
   // fixed at mount: an inline animationConfig is a new object on every render
   const [animation] = useState(() => resolveAnimationConfig(animationConfig));
   const stack = getStackStyle(stackIndex);
+
+  const [layoutTransition] = useState(() =>
+    LinearTransition.duration(animation.stackShiftDuration)
+  );
 
   const translateY = useSharedValue(HIDDEN_OFFSET);
   const opacity = useSharedValue(0);
@@ -216,55 +221,61 @@ export const ToastItem = ({
   }));
 
   return (
+    // Layout transitions animate the transform, so they need their own view:
+    // on the toast itself they would clash with containerStyle.
     <AnimatedView
-      {...(dismissible && panResponder.panHandlers)}
-      style={[
-        styles.container,
-        { backgroundColor: background },
-        stackIndex === 0 ? styles.interactive : styles.inert,
-        containerStyle,
-      ]}
+      layout={layoutTransition}
+      style={stackIndex === 0 ? styles.interactive : styles.inert}
     >
-      {/* clipping sits on an inner view because iOS clips the shadow otherwise */}
-      <View style={styles.clip}>
-        <View style={[styles.border, { borderColor: `${accent}55` }]} />
+      <AnimatedView
+        {...(dismissible && panResponder.panHandlers)}
+        style={[
+          styles.container,
+          { backgroundColor: background },
+          containerStyle,
+        ]}
+      >
+        {/* clipping sits on an inner view because iOS clips the shadow otherwise */}
+        <View style={styles.clip}>
+          <View style={[styles.border, { borderColor: `${accent}55` }]} />
 
-        <View style={styles.card}>
-          <View style={[styles.accentBar, { backgroundColor: accent }]} />
+          <View style={styles.card}>
+            <View style={[styles.accentBar, { backgroundColor: accent }]} />
 
-          <AnimatedView
-            style={[
-              styles.iconWrapper,
-              { backgroundColor: `${accent}22` },
-              iconStyle,
-            ]}
-          >
-            <Text style={[styles.icon, { color: accent }]}>{icon}</Text>
-          </AnimatedView>
-
-          <View style={styles.textContent}>
-            <Text
-              style={[styles.title, { color: accent }, titleStyle]}
-              numberOfLines={1}
+            <AnimatedView
+              style={[
+                styles.iconWrapper,
+                { backgroundColor: `${accent}22` },
+                iconStyle,
+              ]}
             >
-              {toast.title || defaultTitle}
-            </Text>
-            <Text style={[styles.message, messageStyle]} numberOfLines={2}>
-              {toast.message}
-            </Text>
+              <Text style={[styles.icon, { color: accent }]}>{icon}</Text>
+            </AnimatedView>
+
+            <View style={styles.textContent}>
+              <Text
+                style={[styles.title, { color: accent }, titleStyle]}
+                numberOfLines={1}
+              >
+                {toast.title || defaultTitle}
+              </Text>
+              <Text style={[styles.message, messageStyle]} numberOfLines={2}>
+                {toast.message}
+              </Text>
+            </View>
+          </View>
+
+          <View style={styles.progressTrack}>
+            <AnimatedView
+              style={[
+                styles.progressBar,
+                { backgroundColor: accent },
+                progressStyle,
+              ]}
+            />
           </View>
         </View>
-
-        <View style={styles.progressTrack}>
-          <AnimatedView
-            style={[
-              styles.progressBar,
-              { backgroundColor: accent },
-              progressStyle,
-            ]}
-          />
-        </View>
-      </View>
+      </AnimatedView>
     </AnimatedView>
   );
 };
@@ -285,6 +296,8 @@ const styles = StyleSheet.create({
       android: { elevation: 12 },
     }),
   },
+  // not 'box-none': animated views write styles inline on web, where it is
+  // invalid CSS and would leave a previous 'none' in place
   interactive: {
     pointerEvents: 'auto',
   },
