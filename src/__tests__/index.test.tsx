@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StyleSheet } from 'react-native';
 import Toast, {
   showError,
@@ -14,6 +14,38 @@ const advance = (ms: number) =>
   act(async () => {
     jest.advanceTimersByTime(ms);
   });
+
+const touch = (y: number, time: number) => ({
+  nativeEvent: { touches: [{}], changedTouches: [{}] },
+  touchHistory: {
+    numberActiveTouches: 1,
+    indexOfSingleActiveTouch: 0,
+    mostRecentTimeStamp: time,
+    touchBank: [
+      {
+        touchActive: true,
+        startPageX: 0,
+        startPageY: 0,
+        startTimeStamp: 0,
+        currentPageX: 0,
+        currentPageY: y,
+        currentTimeStamp: time,
+        previousPageX: 0,
+        previousPageY: 0,
+        previousTimeStamp: 0,
+      },
+    ],
+  },
+});
+
+const grab = () =>
+  fireEvent(screen.getByText('Hello'), 'responderGrant', touch(0, 1));
+
+const dragTo = (y: number) =>
+  fireEvent(screen.getByText('Hello'), 'responderMove', touch(y, 1000));
+
+const letGo = () =>
+  fireEvent(screen.getByText('Hello'), 'responderRelease', touch(0, 1001));
 
 beforeEach(() => {
   jest.useFakeTimers();
@@ -75,6 +107,53 @@ it('stays mounted until a slow fade-out has finished', async () => {
   expect(screen.queryByText('Hello')).toBeNull();
 });
 
+it('dismisses on tap', async () => {
+  await render(<Toast />);
+  await show(() => showSuccess({ message: 'Hello' }));
+  await grab();
+  await letGo();
+
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('dismisses on swipe up', async () => {
+  await render(<Toast />);
+  await show(() => showSuccess({ message: 'Hello' }));
+  await grab();
+  await dragTo(-50);
+  await letGo();
+
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('pauses the countdown while held and resumes after a downward drag', async () => {
+  await render(<Toast />);
+  await show(() => showSuccess({ message: 'Hello', duration: 1000 }));
+  await advance(600);
+  await grab();
+  await dragTo(50);
+  await advance(5000);
+  expect(screen.getByText('Hello')).toBeTruthy();
+
+  await letGo();
+  await advance(390);
+  expect(screen.getByText('Hello')).toBeTruthy();
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('ignores touches when dismissible is false', async () => {
+  await render(<Toast dismissible={false} />);
+  await show(() => showSuccess({ message: 'Hello' }));
+  await grab();
+  await letGo();
+
+  await advance(400);
+  expect(screen.getByText('Hello')).toBeTruthy();
+});
+
 it('stops listening and clears its timers on unmount', async () => {
   const { unmount } = await render(<Toast />);
   await show(() => showSuccess({ message: 'Hello', duration: 1000 }));
@@ -82,7 +161,7 @@ it('stops listening and clears its timers on unmount', async () => {
   await unmount();
 
   expect(toastEmitter.listenerCount(TOAST_EVENT)).toBe(0);
-  expect(clear.mock.calls.length).toBeGreaterThanOrEqual(2);
+  expect(clear).toHaveBeenCalled();
   clear.mockRestore();
 });
 

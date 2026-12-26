@@ -1,6 +1,7 @@
-import { useEffect, type ComponentType } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState, type ComponentType } from 'react';
+import { PanResponder, Platform, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  cancelAnimation,
   Easing,
   useAnimatedStyle,
   useSharedValue,
@@ -20,6 +21,11 @@ const HIDDEN_OFFSET = -120;
 
 // lets the last fade-out frame render before the toast unmounts
 const UNMOUNT_BUFFER = 40;
+
+const TAP_SLOP = 8;
+const SWIPE_DISTANCE = 30;
+const SWIPE_VELOCITY = 0.5;
+const DOWNWARD_RESISTANCE = 0.2;
 
 const FRONT = { opacity: 1, scale: 1 };
 const MIDDLE = { opacity: 0.55, scale: 0.95 };
@@ -56,7 +62,7 @@ const TOAST_THEME: Record<
 
 interface ToastItemProps extends Pick<
   ToastProps,
-  'titleStyle' | 'messageStyle' | 'animationConfig'
+  'titleStyle' | 'messageStyle' | 'animationConfig' | 'dismissible'
 > {
   toast: ToastEntry;
   stackIndex: number;
@@ -70,9 +76,11 @@ export const ToastItem = ({
   titleStyle,
   messageStyle,
   animationConfig,
+  dismissible = true,
 }: ToastItemProps) => {
   const { accent, background, defaultTitle, icon } = TOAST_THEME[toast.type];
-  const animation = resolveAnimationConfig(animationConfig);
+  // fixed at mount: an inline animationConfig is a new object on every render
+  const [animation] = useState(() => resolveAnimationConfig(animationConfig));
   const stack = getStackStyle(stackIndex);
 
   const translateY = useSharedValue(HIDDEN_OFFSET);
@@ -84,8 +92,78 @@ export const ToastItem = ({
   const stackOpacity = useSharedValue(stack.opacity);
   const stackScale = useSharedValue(stack.scale);
 
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const startedAt = useRef(0);
+  const remaining = useRef(toast.duration);
+  const isDismissing = useRef(false);
+
+  const dismiss = (): void => {
+    if (isDismissing.current) return;
+    isDismissing.current = true;
+    clearTimeout(timer.current);
+
+    const { exitSpring, fadeOutDuration } = animation;
+    translateY.value = withSpring(HIDDEN_OFFSET, exitSpring);
+    opacity.value = withTiming(0, { duration: fadeOutDuration });
+    scale.value = withTiming(0.88, { duration: fadeOutDuration });
+    timer.current = setTimeout(
+      () => onHide(toast.id),
+      fadeOutDuration + UNMOUNT_BUFFER
+    );
+  };
+
+  const startCountdown = (): void => {
+    startedAt.current = Date.now();
+    progress.value = withTiming(0, {
+      duration: remaining.current,
+      easing: Easing.linear,
+    });
+    timer.current = setTimeout(dismiss, remaining.current);
+  };
+
+  const pauseCountdown = (): void => {
+    clearTimeout(timer.current);
+    cancelAnimation(progress);
+    remaining.current = Math.max(
+      0,
+      remaining.current - (Date.now() - startedAt.current)
+    );
+  };
+
+  const release = (): void => {
+    if (isDismissing.current) return;
+    translateY.value = withSpring(0, animation.entrySpring);
+    startCountdown();
+  };
+
+  // Created once: PanResponder keeps the gesture state in its closure, so
+  // recreating it on a re-render would drop a drag that is in progress.
+  const [panResponder] = useState(() =>
+    PanResponder.create({
+      onStartShouldSetPanResponder: () => true,
+      onPanResponderGrant: () => {
+        if (!isDismissing.current) pauseCountdown();
+      },
+      onPanResponderMove: (_, { dy }) => {
+        if (isDismissing.current) return;
+        translateY.value = dy < 0 ? dy : dy * DOWNWARD_RESISTANCE;
+      },
+      onPanResponderRelease: (_, { dx, dy, vy }) => {
+        const isTap = Math.hypot(dx, dy) < TAP_SLOP;
+        const isSwipeUp =
+          dy < -SWIPE_DISTANCE || (dy < -TAP_SLOP && vy < -SWIPE_VELOCITY);
+        if (isTap || isSwipeUp) {
+          dismiss();
+        } else {
+          release();
+        }
+      },
+      onPanResponderTerminate: release,
+    })
+  );
+
   useEffect(() => {
-    const { iconSpring, fadeOutDuration } = animation;
+    const { iconSpring } = animation;
     // slightly more damping so the icon does not wobble twice; skipped for
     // duration-based springs, which cannot be combined with damping
     const settleSpring =
@@ -104,26 +182,10 @@ export const ToastItem = ({
       withSpring(1, settleSpring)
     );
     iconRotate.value = withSpring(0, iconSpring);
-    progress.value = withTiming(0, {
-      duration: toast.duration,
-      easing: Easing.linear,
-    });
+    startCountdown();
 
-    const exitTimer = setTimeout(() => {
-      translateY.value = withSpring(HIDDEN_OFFSET, animation.exitSpring);
-      opacity.value = withTiming(0, { duration: fadeOutDuration });
-      scale.value = withTiming(0.88, { duration: fadeOutDuration });
-    }, toast.duration);
-    const unmountTimer = setTimeout(
-      () => onHide(toast.id),
-      toast.duration + fadeOutDuration + UNMOUNT_BUFFER
-    );
-
-    return () => {
-      clearTimeout(exitTimer);
-      clearTimeout(unmountTimer);
-    };
-    // mount only: re-running would restart the entry animation and the timers
+    return () => clearTimeout(timer.current);
+    // mount only: re-running would restart the entry animation and the countdown
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -132,9 +194,7 @@ export const ToastItem = ({
       duration: animation.stackShiftDuration,
     });
     stackScale.value = withSpring(stack.scale, animation.stackSpring);
-    // an inline animationConfig changes every render and must not restart this
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stack]);
+  }, [stack, animation, stackOpacity, stackScale]);
 
   const containerStyle = useAnimatedStyle(() => ({
     transform: [
@@ -157,6 +217,7 @@ export const ToastItem = ({
 
   return (
     <AnimatedView
+      {...(dismissible && panResponder.panHandlers)}
       style={[
         styles.container,
         { backgroundColor: background },
@@ -212,6 +273,8 @@ const styles = StyleSheet.create({
   container: {
     width: '100%',
     borderRadius: 16,
+    // on web, selecting text while dragging cancels the gesture
+    userSelect: 'none',
     ...Platform.select({
       ios: {
         shadowColor: '#000',

@@ -54,6 +54,8 @@ export interface ToastProps {
    * <Toast topOffset={useSafeAreaInsets().top + 8} />
    */
   topOffset?: number;
+  /** Dismiss the front toast by tapping it or swiping it up. (default: true) */
+  dismissible?: boolean;
   /**
    * Full control over spring physics and timing durations.
    * Use `TOAST_ANIMATION_PRESETS` for ready-made options, or build your own.

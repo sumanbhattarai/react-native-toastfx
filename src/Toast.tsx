@@ -14,6 +14,7 @@ const Toast = ({
   messageStyle,
   animationConfig,
   topOffset = DEFAULT_TOP_OFFSET,
+  dismissible,
 }: ToastProps) => {
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const lastId = useRef(0);
@@ -45,6 +46,7 @@ const Toast = ({
           titleStyle={titleStyle}
           messageStyle={messageStyle}
           animationConfig={animationConfig}
+          dismissible={dismissible}
         />
       ))}
     </View>
