@@ -1,30 +1,20 @@
 import EventEmitter from 'eventemitter3';
+import type { ToastOptions, ToastPayload, ToastType } from './types';
 
-const toastEmitter = new EventEmitter();
-const TOAST_EVENT = 'toast';
+const DEFAULT_DURATION = 4000;
 
-type ToastType = 'success' | 'warning' | 'error';
+export const TOAST_EVENT = 'toast';
 
-interface ToastOptions {
-  title?: string;
-  message: string;
-  duration?: number;
-}
+export const toastEmitter = new EventEmitter<{
+  [TOAST_EVENT]: (payload: ToastPayload) => void;
+}>();
 
-interface ToastPayload extends ToastOptions {
-  type: ToastType;
-  duration: number;
-}
+const createShow =
+  (type: ToastType) =>
+  ({ title, message, duration = DEFAULT_DURATION }: ToastOptions): void => {
+    toastEmitter.emit(TOAST_EVENT, { type, title, message, duration });
+  };
 
-const emit = (payload: ToastPayload) => toastEmitter.emit(TOAST_EVENT, payload);
-
-export const showSuccess = (options: ToastOptions) =>
-  emit({ type: 'success', duration: 4000, ...options });
-
-export const showError = (options: ToastOptions) =>
-  emit({ type: 'error', duration: 4000, ...options });
-
-export const showWarning = (options: ToastOptions) =>
-  emit({ type: 'warning', duration: 4000, ...options });
-
-export { toastEmitter, TOAST_EVENT };
+export const showSuccess = createShow('success');
+export const showError = createShow('error');
+export const showWarning = createShow('warning');
