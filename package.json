@@ -131,11 +131,6 @@
     ],
     "resolver": "react-native-reanimated/jest/resolver.js"
   },
-  "commitlint": {
-    "extends": [
-      "@commitlint/config-conventional"
-    ]
-  },
   "release-it": {
     "git": {
       "commitMessage": "chore: release ${version}",
