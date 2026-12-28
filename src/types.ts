@@ -1,6 +1,9 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
-import type { WithSpringConfig } from 'react-native-reanimated';
+import type {
+  WithSpringConfig,
+  WithTimingConfig,
+} from 'react-native-reanimated';
 import type { CustomToastTypes } from './index';
 
 export type ToastType =
@@ -182,14 +185,26 @@ export interface ToastEntry extends ToastPayload {
   isLeaving: boolean;
 }
 
+export type ToastAnimation =
+  | ({ type: 'spring' } & WithSpringConfig)
+  /** `easing` has to come from react-native-reanimated, not react-native. */
+  | ({ type: 'timing' } & WithTimingConfig);
+
 export interface ToastAnimationConfig {
+  /** Slide-in, and the return after a drag. Used instead of `entrySpring`. */
+  enter?: ToastAnimation;
+  /**
+   * Slide-out. The fade takes as long as a timing animation, or
+   * `fadeOutDuration` for a spring, and the toast is removed when it ends.
+   */
+  exit?: ToastAnimation;
   /** Slide-in. Lower damping = bouncier. (default: { damping: 30, stiffness: 240, mass: 0.9 }) */
   entrySpring?: WithSpringConfig;
   /** Movement of toasts within the stack. (default: { damping: 30, stiffness: 240, mass: 0.9 }) */
   stackSpring?: WithSpringConfig;
   /** Fade-in duration in ms. (default: 180) */
   fadeInDuration?: number;
-  /** Fade-out and slide-out duration in ms. (default: 200) */
+  /** Fade-out duration in ms, and slide-out duration without `exit`. (default: 200) */
   fadeOutDuration?: number;
 }
 

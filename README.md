@@ -400,12 +400,29 @@ import Toast, { TOAST_ANIMATION_PRESETS } from 'react-native-toastfx';
 | `gentle`  | Slower and softer                |
 | `bouncy`  | A small, playful overshoot       |
 
-| Key               | Type               | Default                                      | Description                            |
-| ----------------- | ------------------ | -------------------------------------------- | -------------------------------------- |
-| `entrySpring`     | `WithSpringConfig` | `{ damping: 30, stiffness: 240, mass: 0.9 }` | Slide-in, and spring back after a drag |
-| `stackSpring`     | `WithSpringConfig` | `{ damping: 30, stiffness: 240, mass: 0.9 }` | Movement within the stack              |
-| `fadeInDuration`  | `number`           | `180`                                        | Fade-in time in ms                     |
-| `fadeOutDuration` | `number`           | `200`                                        | Fade-out and slide-out time in ms      |
+| Key               | Type               | Default                                      | Description                                                          |
+| ----------------- | ------------------ | -------------------------------------------- | -------------------------------------------------------------------- |
+| `enter`           | `ToastAnimation`   | spring                                       | Slide-in, and the return after a drag. Used instead of `entrySpring` |
+| `exit`            | `ToastAnimation`   | timing                                       | Slide-out                                                            |
+| `entrySpring`     | `WithSpringConfig` | `{ damping: 30, stiffness: 240, mass: 0.9 }` | Slide-in, and spring back after a drag                               |
+| `stackSpring`     | `WithSpringConfig` | `{ damping: 30, stiffness: 240, mass: 0.9 }` | Movement within the stack                                            |
+| `fadeInDuration`  | `number`           | `180`                                        | Fade-in time in ms                                                   |
+| `fadeOutDuration` | `number`           | `200`                                        | Fade-out time in ms, and slide-out time without `exit`               |
+
+`enter` and `exit` take a spring or a timing animation:
+
+```tsx
+import { Easing } from 'react-native-reanimated'; // not from react-native
+
+<Toast
+  animationConfig={{
+    enter: { type: 'timing', duration: 250, easing: Easing.out(Easing.cubic) },
+    exit: { type: 'timing', duration: 400 },
+  }}
+/>;
+```
+
+The rest of the object goes to `withSpring` or `withTiming`. The fade-out takes as long as a timing `exit`. For a spring, set `fadeOutDuration` to give it more time before the toast is gone.
 
 ## Requirements
 

@@ -9,7 +9,7 @@ import {
   View,
   type MeasureInWindowOnSuccessCallback,
 } from 'react-native';
-import { getAnimatedStyle } from 'react-native-reanimated';
+import { Easing, getAnimatedStyle } from 'react-native-reanimated';
 import Toast, {
   showError,
   showSuccess,
@@ -912,5 +912,81 @@ describe('offset of a single toast', () => {
     });
     await settle();
     expect(getAnimatedStackStyle('top')).toMatchObject({ top: 90 });
+  });
+});
+
+describe('enter and exit animations', () => {
+  const getSlide = () =>
+    (
+      readStyle(screen.getByTestId('toast-default')) as {
+        transform: [unknown, { translateY: number }];
+      }
+    ).transform[1].translateY;
+
+  it('slides in with a timing animation', async () => {
+    await render(
+      <Toast
+        animationConfig={{
+          enter: { type: 'timing', duration: 400, easing: Easing.linear },
+        }}
+      />
+    );
+    await show(() => {
+      toast('Hello');
+    });
+    const start = getSlide();
+    await advance(200);
+    expect(getSlide()).toBeGreaterThan(start * 0.65);
+    expect(getSlide()).toBeLessThan(start * 0.35);
+    await advance(300);
+    expect(getSlide()).toBe(0);
+  });
+
+  it('stays mounted until a timing exit has finished', async () => {
+    await render(
+      <Toast animationConfig={{ exit: { type: 'timing', duration: 600 } }} />
+    );
+    await show(() => {
+      toast('Hello');
+    });
+    await show(() => toast.dismiss());
+    await advance(580);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    await advance(100);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('removes a toast that exits with a spring', async () => {
+    await render(
+      <Toast
+        animationConfig={{
+          exit: { type: 'spring', damping: 5, stiffness: 10 },
+          fadeOutDuration: 300,
+        }}
+      />
+    );
+    await show(() => {
+      toast('Hello');
+    });
+    await show(() => toast.dismiss());
+    await advance(280);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    await advance(100);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('resolves shorthand keys and lets the later config win', () => {
+    expect(
+      resolveAnimationConfig({ entrySpring: { damping: 16 } }).enter
+    ).toEqual({ type: 'spring', damping: 16 });
+    expect(
+      resolveAnimationConfig(
+        { enter: { type: 'timing' }, fadeOutDuration: 100 },
+        { entrySpring: { damping: 16 }, exit: { type: 'timing' } }
+      )
+    ).toMatchObject({
+      enter: { type: 'spring', damping: 16 },
+      fadeOutDuration: 300,
+    });
   });
 });

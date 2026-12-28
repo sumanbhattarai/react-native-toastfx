@@ -136,6 +136,18 @@ export default function App() {
           })
         }
       />
+      <Button
+        title="Slow timing"
+        onPress={() =>
+          toast.info({
+            message: 'In and out with timing',
+            animationConfig: {
+              enter: { type: 'timing', duration: 600 },
+              exit: { type: 'timing', duration: 600 },
+            },
+          })
+        }
+      />
       <Button title="Own type" onPress={download} />
       <Button
         title="Long, with a trailing view"
