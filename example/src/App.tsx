@@ -90,6 +90,18 @@ export default function App() {
         }
       />
       <Button
+        title="Long, with a trailing view"
+        onPress={() =>
+          toast.info({
+            title: 'New message from Sam',
+            message:
+              'Are we still on for tomorrow? I moved the review to 3 PM so that everyone can join, and booked the big room on the second floor. Let me know if that does not work for you.',
+            messageNumberOfLines: 0,
+            trailing: <Text style={styles.chevron}>›</Text>,
+          })
+        }
+      />
+      <Button
         title="Can't be swiped away"
         onPress={() =>
           toast.warning({
@@ -190,6 +202,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: '#ffffff',
+  },
+  chevron: {
+    color: '#94a3b8',
+    fontSize: 24,
   },
   strong: {
     fontWeight: '700',

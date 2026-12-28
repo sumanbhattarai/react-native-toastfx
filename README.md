@@ -196,6 +196,26 @@ Use your own icon for a single toast, or `null` for none:
 toast.success({ message: 'Order shipped', icon: <TruckIcon size={22} /> });
 ```
 
+### Long messages
+
+Titles are cut off after 1 line and messages after 3. Change that for one toast or for all of them, with `0` for no limit:
+
+```tsx
+toast.info({ message: longText, messageNumberOfLines: 0 });
+
+<Toast messageNumberOfLines={5} />;
+```
+
+### Something on the right
+
+```tsx
+toast.info({
+  message: 'New message from Sam',
+  trailing: <ChevronIcon size={18} />,
+  onPress: openChat,
+});
+```
+
 ### Follow the safe area
 
 The default offsets suit most phones. To match the notch or home indicator exactly:
@@ -230,23 +250,27 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `ToastOptions`
 
-| Option            | Type                                     | Default                               | Description                                                |
-| ----------------- | ---------------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
-| `message`         | `string`                                 | required                              | The text, up to 3 lines                                    |
-| `title`           | `string`                                 | —                                     | Shown above the message                                    |
-| `duration`        | `number`                                 | from `<Toast />`, loading: `Infinity` | Auto-dismiss time in ms                                    |
-| `action`          | `{ label: string; onPress: () => void }` | —                                     | Button on the right. Dismisses the toast after it runs     |
-| `icon`            | `ReactNode`                              | by type                               | Replaces the icon. `null` removes it                       |
-| `id`              | `string`                                 | generated                             | Reuse an id to update a visible toast                      |
-| `position`        | `'top' \| 'bottom'`                      | from `<Toast />`                      | Where this toast appears                                   |
-| `style`           | `ViewStyle`                              | —                                     | Style for this card, on top of `toastStyle`                |
-| `titleStyle`      | `TextStyle`                              | —                                     | Style for the title, on top of `titleStyle` of `<Toast />` |
-| `messageStyle`    | `TextStyle`                              | —                                     | Same, for the message                                      |
-| `dismissible`     | `boolean`                                | from `<Toast />`                      | Whether a tap or swipe dismisses this toast                |
-| `animationConfig` | [`ToastAnimationConfig`](#animation)     | from `<Toast />`                      | Overrides single keys for this toast                       |
-| `onShow`          | `() => void`                             | —                                     | Runs when the toast appears, and again when it is updated  |
-| `onPress`         | `() => void`                             | —                                     | Runs on tap, before the toast is dismissed                 |
-| `onDismiss`       | `() => void`                             | —                                     | Runs once when the toast starts to leave, for any reason   |
+| Option                 | Type                                     | Default                               | Description                                                                |
+| ---------------------- | ---------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------- |
+| `message`              | `string`                                 | required                              | The text, up to 3 lines unless you change `messageNumberOfLines`           |
+| `title`                | `string`                                 | —                                     | Shown above the message                                                    |
+| `duration`             | `number`                                 | from `<Toast />`, loading: `Infinity` | Auto-dismiss time in ms                                                    |
+| `action`               | `{ label: string; onPress: () => void }` | —                                     | Button on the right. Dismisses the toast after it runs                     |
+| `icon`                 | `ReactNode`                              | by type                               | Replaces the icon. `null` removes it                                       |
+| `id`                   | `string`                                 | generated                             | Reuse an id to update a visible toast                                      |
+| `position`             | `'top' \| 'bottom'`                      | from `<Toast />`                      | Where this toast appears                                                   |
+| `style`                | `ViewStyle`                              | —                                     | Style for this card, on top of `toastStyle`                                |
+| `titleStyle`           | `TextStyle`                              | —                                     | Style for the title, on top of `titleStyle` of `<Toast />`                 |
+| `messageStyle`         | `TextStyle`                              | —                                     | Same, for the message                                                      |
+| `dismissible`          | `boolean`                                | from `<Toast />`                      | Whether a tap or swipe dismisses this toast                                |
+| `titleNumberOfLines`   | `number`                                 | from `<Toast />`                      | Lines before the title is cut off                                          |
+| `messageNumberOfLines` | `number`                                 | from `<Toast />`                      | Same, for the message                                                      |
+| `contentStyle`         | `ViewStyle`                              | —                                     | Style for the row inside the card, on top of `contentStyle` of `<Toast />` |
+| `trailing`             | `ReactNode`                              | —                                     | Shown after the text, before the action button                             |
+| `animationConfig`      | [`ToastAnimationConfig`](#animation)     | from `<Toast />`                      | Overrides single keys for this toast                                       |
+| `onShow`               | `() => void`                             | —                                     | Runs when the toast appears, and again when it is updated                  |
+| `onPress`              | `() => void`                             | —                                     | Runs on tap, before the toast is dismissed                                 |
+| `onDismiss`            | `() => void`                             | —                                     | Runs once when the toast starts to leave, for any reason                   |
 
 #### Custom toast options
 
@@ -254,20 +278,23 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `<Toast />`
 
-| Prop              | Type                                          | Default                                                                                  | Description                                                                           |
-| ----------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `position`        | `'top' \| 'bottom'`                           | `'top'`                                                                                  | Where toasts appear                                                                   |
-| `offset`          | `number \| { top?: number; bottom?: number }` | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from the edge. A number applies to `position` only                           |
-| `overlay`         | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal) |
-| `theme`           | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                              |
-| `duration`        | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open |
-| `maxToasts`       | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                     |
-| `dismissible`     | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                     |
-| `accentColors`    | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                   |
-| `toastStyle`      | `ViewStyle`                                   | —                                                                                        | Style for the card                                                                    |
-| `titleStyle`      | `TextStyle`                                   | —                                                                                        | Style for the title                                                                   |
-| `messageStyle`    | `TextStyle`                                   | —                                                                                        | Style for the message                                                                 |
-| `animationConfig` | [`ToastAnimationConfig`](#animation)          | —                                                                                        | Adjusts the motion                                                                    |
+| Prop                   | Type                                          | Default                                                                                  | Description                                                                           |
+| ---------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `position`             | `'top' \| 'bottom'`                           | `'top'`                                                                                  | Where toasts appear                                                                   |
+| `offset`               | `number \| { top?: number; bottom?: number }` | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from the edge. A number applies to `position` only                           |
+| `overlay`              | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal) |
+| `theme`                | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                              |
+| `duration`             | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open |
+| `maxToasts`            | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                     |
+| `dismissible`          | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                     |
+| `accentColors`         | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                   |
+| `toastStyle`           | `ViewStyle`                                   | —                                                                                        | Style for the card                                                                    |
+| `titleStyle`           | `TextStyle`                                   | —                                                                                        | Style for the title                                                                   |
+| `messageStyle`         | `TextStyle`                                   | —                                                                                        | Style for the message                                                                 |
+| `titleNumberOfLines`   | `number`                                      | `1`                                                                                      | Lines before the title is cut off. `0` for no limit                                   |
+| `messageNumberOfLines` | `number`                                      | `3`                                                                                      | Same, for the message                                                                 |
+| `contentStyle`         | `ViewStyle`                                   | —                                                                                        | Style for the row inside the card, such as padding or gap                             |
+| `animationConfig`      | [`ToastAnimationConfig`](#animation)          | —                                                                                        | Adjusts the motion                                                                    |
 
 #### Callbacks for every toast
 

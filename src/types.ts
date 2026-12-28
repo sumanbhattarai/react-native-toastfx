@@ -38,6 +38,14 @@ export interface ToastOptions {
   titleStyle?: StyleProp<TextStyle>;
   /** Style for the message, on top of `messageStyle` of `<Toast />`. */
   messageStyle?: StyleProp<TextStyle>;
+  /** Overrides `titleNumberOfLines` of `<Toast />` for this toast. */
+  titleNumberOfLines?: number;
+  /** Overrides `messageNumberOfLines` of `<Toast />` for this toast. */
+  messageNumberOfLines?: number;
+  /** Style for the row inside the card, on top of `contentStyle` of `<Toast />`. */
+  contentStyle?: StyleProp<ViewStyle>;
+  /** Shown after the text, before the action button. */
+  trailing?: ReactNode;
   /** Overrides keys of `animationConfig` of `<Toast />`. Updating a visible toast doesn't change it. */
   animationConfig?: ToastAnimationConfig;
   /** Runs when the toast appears, and again when it is updated with new options. */
@@ -148,8 +156,14 @@ export interface ToastProps extends ToastListeners {
   accentColors?: Partial<Record<ToastIconType, string>>;
   /** Style for the card, such as backgroundColor or borderRadius. */
   toastStyle?: StyleProp<ViewStyle>;
+  /** Style for the row inside the card, such as padding or gap. Not used by `toast.custom`. */
+  contentStyle?: StyleProp<ViewStyle>;
   titleStyle?: StyleProp<TextStyle>;
   messageStyle?: StyleProp<TextStyle>;
+  /** Lines before the title is cut off. Use `0` for no limit. (default: 1) */
+  titleNumberOfLines?: number;
+  /** Lines before the message is cut off. Use `0` for no limit. (default: 3) */
+  messageNumberOfLines?: number;
   /**
    * Use `TOAST_ANIMATION_PRESETS` for ready-made options, or build your own.
    *
