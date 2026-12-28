@@ -139,6 +139,10 @@ export interface ToastProps extends ToastListeners {
    * <Toast offset={useSafeAreaInsets().top + 8} />
    */
   offset?: number | { top?: number; bottom?: number };
+  /** Gap between bottom toasts and an open keyboard. (default: 12) */
+  keyboardOffset?: number;
+  /** Set to `false` when `<Toast />` is inside a view that already moves for the keyboard. (default: true) */
+  avoidKeyboard?: boolean;
   /**
    * Shows toasts above modals and native sheets on iOS. Pass
    * `FullWindowOverlay` from react-native-screens. Ignored on other platforms.

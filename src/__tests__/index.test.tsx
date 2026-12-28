@@ -7,7 +7,9 @@ import {
   StyleSheet,
   Text,
   View,
+  type MeasureInWindowOnSuccessCallback,
 } from 'react-native';
+import { getAnimatedStyle } from 'react-native-reanimated';
 import Toast, {
   showError,
   showSuccess,
@@ -697,4 +699,66 @@ it('applies contentStyle to built-in layouts only', async () => {
   const tree = JSON.stringify(screen.toJSON());
   expect(tree).toContain('"paddingVertical":77');
   expect(tree).toContain('"paddingHorizontal":88');
+});
+
+describe('with the keyboard open', () => {
+  const SCREEN_HEIGHT = 800;
+  const KEYBOARD_TOP = 500;
+  // styles set after mount don't show up in props.style
+  // and the types of getAnimatedStyle come from its web version, without arguments
+  const readStyle = getAnimatedStyle as unknown as (node: unknown) => object;
+  const getAnimatedStackStyle = () =>
+    readStyle(screen.getByTestId('toast-stack-bottom'));
+  const spies: { mockRestore: () => void }[] = [];
+
+  beforeEach(() => {
+    spies.push(
+      jest
+        .spyOn(View.prototype, 'measureInWindow')
+        .mockImplementation((...args) =>
+          (args[0] as MeasureInWindowOnSuccessCallback)(0, SCREEN_HEIGHT, 1, 0)
+        ),
+      jest.spyOn(Keyboard, 'metrics').mockReturnValue({
+        screenX: 0,
+        screenY: KEYBOARD_TOP,
+        width: 400,
+        height: 300,
+      })
+    );
+  });
+
+  afterEach(() => {
+    spies.splice(0).forEach((spy) => spy.mockRestore());
+  });
+
+  it.each([
+    [undefined, 312],
+    [40, 340],
+    [0, 300],
+  ])('lifts bottom toasts with a gap of %s', async (keyboardOffset, bottom) => {
+    await render(<Toast position="bottom" keyboardOffset={keyboardOffset} />);
+    await show(() => {
+      toast('Hello');
+    });
+    await advance(400);
+    expect(getAnimatedStackStyle()).toMatchObject({ bottom });
+  });
+
+  it('turns keyboard avoidance off and on', async () => {
+    const listen = jest.spyOn(Keyboard, 'addListener');
+    const { rerender } = await render(
+      <Toast position="bottom" offset={20} avoidKeyboard={false} />
+    );
+    await show(() => {
+      toast({ message: 'Hello', duration: Infinity });
+    });
+    await advance(400);
+    expect(getAnimatedStackStyle()).toMatchObject({ bottom: 20 });
+    expect(listen).not.toHaveBeenCalled();
+
+    await rerender(<Toast position="bottom" offset={20} avoidKeyboard />);
+    await advance(400);
+    expect(getAnimatedStackStyle()).toMatchObject({ bottom: 312 });
+    listen.mockRestore();
+  });
 });
