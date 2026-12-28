@@ -84,6 +84,12 @@ yarn test
 ```
 
 
+### Branches
+
+`main` is the only long-lived branch. Create your branch from `main` and open your pull request against it.
+
+Name branches `type/short-description`, using the commit types below, e.g. `feat/swipe-to-dismiss` or `fix/ios-shadow`.
+
 ### Commit message convention
 
 We follow the [conventional commits specification](https://www.conventionalcommits.org/en) for our commit messages:
