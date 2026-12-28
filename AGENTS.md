@@ -4,18 +4,18 @@ Toast notifications for React Native and Expo, built on Reanimated 4. The librar
 
 ## Commands
 
-Use Yarn, not npm. The repo relies on Yarn workspaces.
+Use pnpm, not npm or Yarn. The repo relies on pnpm workspaces.
 
 ```sh
-yarn                    # install
-yarn typecheck
-yarn lint               # add --fix to format
-yarn test
-yarn prepare            # build lib/ with bob
-yarn example start      # example app, also: ios, android, web
+pnpm install            # also builds lib/
+pnpm typecheck
+pnpm lint               # add --fix to format
+pnpm test
+pnpm run prepare        # build lib/ with bob
+pnpm example start      # example app, also: ios, android, web
 ```
 
-Run `yarn typecheck`, `yarn lint` and `yarn test` before calling a change done.
+Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before calling a change done.
 
 ## Structure
 
@@ -51,4 +51,4 @@ Run `yarn typecheck`, `yarn lint` and `yarn test` before calling a change done.
 - Name branches `type/short-description`, such as `fix/ios-shadow`.
 - Use Conventional Commits, such as `fix(toast): keep the shadow on iOS`. Commitlint checks this.
 - Describe breaking changes in a `BREAKING CHANGE:` footer.
-- Don't bump the version, edit `CHANGELOG.md` or run `yarn release`. Maintainers do this when releasing.
+- Don't bump the version, edit `CHANGELOG.md` or run `pnpm release`. Maintainers do this when releasing.

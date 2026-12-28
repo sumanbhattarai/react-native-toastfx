@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] `yarn typecheck`, `yarn lint` and `yarn test` pass
+- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass
 - [ ] I added or updated tests, or explained why none are needed
 - [ ] I updated the README if the public API changed
 - [ ] I described any breaking change above

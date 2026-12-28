@@ -33,7 +33,7 @@
     "!**/.*"
   ],
   "scripts": {
-    "example": "yarn workspace react-native-toastfx-example",
+    "example": "pnpm --filter react-native-toastfx-example",
     "clean": "del-cli lib",
     "prepare": "bob build",
     "typecheck": "tsc",
@@ -109,10 +109,7 @@
     "react-native-reanimated": ">=4.0.0",
     "react-native-worklets": ">=0.4.0"
   },
-  "workspaces": [
-    "example"
-  ],
-  "packageManager": "yarn@4.11.0",
+  "packageManager": "pnpm@12.9.1",
   "react-native-builder-bob": {
     "source": "src",
     "output": "lib",

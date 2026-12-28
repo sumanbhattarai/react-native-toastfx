@@ -13,6 +13,8 @@ const root = path.resolve(__dirname, '..');
 const config = withMetroConfig(getDefaultConfig(__dirname), {
   root,
   dirname: __dirname,
+  // only detected from package.json, and pnpm keeps them in pnpm-workspace.yaml
+  workspaces: ['example'],
 });
 
 module.exports = config;
