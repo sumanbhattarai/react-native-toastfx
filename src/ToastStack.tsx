@@ -15,6 +15,7 @@ import {
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { isIconType, type Palette } from './theme';
@@ -29,6 +30,24 @@ import type {
 } from './types';
 
 const MOVE_DURATION = 250;
+
+// iOS moves the keyboard with the closing spring, whatever duration it reports.
+// The toast starts a frame or two after the keyboard, so it needs a faster
+// spring on the way up or the keyboard covers it.
+const IOS_KEYBOARD_OPENING = { mass: 1, stiffness: 800, damping: 57 };
+const IOS_KEYBOARD_CLOSING = { mass: 1, stiffness: 333, damping: 37 };
+
+type Move = (to: number) => number;
+
+const moveIn =
+  (duration = MOVE_DURATION): Move =>
+  (to) =>
+    withTiming(to, { duration });
+
+const moveWithSpring =
+  (spring: typeof IOS_KEYBOARD_OPENING): Move =>
+  (to) =>
+    withSpring(to, { ...spring, overshootClamping: true });
 
 interface ToastStackProps extends Pick<
   ToastProps,
@@ -89,18 +108,16 @@ export const ToastStack = ({
   const isPlaced = useRef(false);
 
   const updateInset = useCallback(
-    (duration: number): void => {
+    (move: Move): void => {
       const top = keyboardTop.current;
       if (!isAvoiding || top === undefined) {
-        inset.value = withTiming(offset, { duration });
+        inset.value = move(offset);
         return;
       }
       // Measured rather than using the keyboard height: Android may already have
       // resized the parent, and the parent may not reach the screen edge.
       const liftAbove = (y: number): void => {
-        inset.value = withTiming(Math.max(offset, y - top + keyboardOffset), {
-          duration,
-        });
+        inset.value = move(Math.max(offset, y - top + keyboardOffset));
       };
       if (Platform.OS === 'android') {
         // measureInWindow leaves out the status bar here, depending on the app's
@@ -123,18 +140,18 @@ export const ToastStack = ({
   }, [isAvoiding]);
 
   useEffect(() => {
-    updateInset(isPlaced.current ? MOVE_DURATION : 0);
+    updateInset(moveIn(isPlaced.current ? undefined : 0));
     isPlaced.current = true;
     if (!isAvoiding) return;
 
     const isIOS = Platform.OS === 'ios';
-    const handleShow = ({ endCoordinates, duration }: KeyboardEvent): void => {
-      keyboardTop.current = endCoordinates.screenY;
-      updateInset(duration || MOVE_DURATION);
+    const handleShow = (event: KeyboardEvent): void => {
+      keyboardTop.current = event.endCoordinates.screenY;
+      updateInset(isIOS ? moveWithSpring(IOS_KEYBOARD_OPENING) : moveIn());
     };
-    const handleHide = (event?: KeyboardEvent): void => {
+    const handleHide = (): void => {
       keyboardTop.current = undefined;
-      updateInset(event?.duration || MOVE_DURATION);
+      updateInset(isIOS ? moveWithSpring(IOS_KEYBOARD_CLOSING) : moveIn());
     };
     // Android only reports the keyboard once it has finished moving
     const subscriptions = [
@@ -160,7 +177,7 @@ export const ToastStack = ({
         <View
           ref={anchor}
           collapsable={false}
-          onLayout={() => updateInset(0)}
+          onLayout={() => updateInset(moveIn(0))}
           style={styles.anchor}
         />
       ) : null}
