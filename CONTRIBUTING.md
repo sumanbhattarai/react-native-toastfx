@@ -74,7 +74,7 @@ pnpm lint
 To fix formatting errors, run the following:
 
 ```sh
-pnpm lint --fix
+pnpm lint:fix
 ```
 
 Remember to add tests for your change if possible. Run the unit tests by:
@@ -101,7 +101,14 @@ We follow the [conventional commits specification](https://www.conventionalcommi
 - `test`: adding or updating tests, e.g. add integration tests using detox.
 - `chore`: tooling changes, e.g. change CI config.
 
-Our pre-commit hooks verify that your commit message matches this format when committing.
+A commit hook verifies that your commit message matches this format.
+
+### Git hooks
+
+We use [Husky](https://typicode.github.io/husky/). Running `pnpm install` sets up the hooks, which need the Node.js version in `.nvmrc`.
+
+- Before each commit, `pnpm check` runs the linter, type checks and tests. The commit is stopped if any of them fail.
+- The commit message is then checked against the convention above.
 
 
 ### Publishing to npm
@@ -122,7 +129,11 @@ The `package.json` file contains various scripts for common tasks:
 - `pnpm install`: setup project by installing dependencies.
 - `pnpm typecheck`: type-check files with TypeScript.
 - `pnpm lint`: lint files with [ESLint](https://eslint.org/).
+- `pnpm lint:fix`: lint files and fix what can be fixed automatically.
 - `pnpm test`: run unit tests with [Jest](https://jestjs.io/).
+- `pnpm test:watch`: rerun tests as files change.
+- `pnpm test:coverage`: run tests with a coverage report.
+- `pnpm check`: run the linter, type checks and tests.
 - `pnpm example start`: start the Metro server for the example app.
 - `pnpm example android`: run the example app on Android.
 - `pnpm example ios`: run the example app on iOS.

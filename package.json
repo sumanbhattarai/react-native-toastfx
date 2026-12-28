@@ -35,10 +35,14 @@
   "scripts": {
     "example": "pnpm --filter react-native-toastfx-example",
     "clean": "del-cli lib",
-    "prepare": "bob build",
+    "prepare": "bob build && husky",
     "typecheck": "tsc",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
+    "lint:fix": "eslint \"**/*.{js,ts,tsx}\" --fix",
     "test": "jest",
+    "test:watch": "jest --watch",
+    "test:coverage": "jest --coverage",
+    "check": "node --run lint && node --run typecheck && node --run test",
     "release": "release-it --only-version"
   },
   "keywords": [
@@ -90,8 +94,8 @@
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-prettier": "^5.5.7",
+    "husky": "^9.1.7",
     "jest": "^29.7.0",
-    "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
     "react": "19.3.0",
     "react-native": "0.88.2",
@@ -177,7 +181,6 @@
     "tools": [
       "eslint",
       "jest",
-      "lefthook",
       "release-it"
     ],
     "version": "0.57.2"

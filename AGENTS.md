@@ -7,15 +7,16 @@ Toast notifications for React Native and Expo, built on Reanimated 4. The librar
 Use pnpm, not npm or Yarn. The repo relies on pnpm workspaces.
 
 ```sh
-pnpm install            # also builds lib/
+pnpm install            # also builds lib/ and sets up git hooks
 pnpm typecheck
-pnpm lint               # add --fix to format
+pnpm lint               # pnpm lint:fix to format
 pnpm test
+pnpm check              # all three of the above
 pnpm run prepare        # build lib/ with bob
 pnpm example start      # example app, also: ios, android, web
 ```
 
-Run `pnpm typecheck`, `pnpm lint` and `pnpm test` before calling a change done.
+Run `pnpm check` before calling a change done. The Husky pre-commit hook runs it too, so never skip it with `--no-verify`.
 
 ## Structure
 

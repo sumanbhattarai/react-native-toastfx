@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] `pnpm typecheck`, `pnpm lint` and `pnpm test` pass
+- [ ] `pnpm check` passes
 - [ ] I added or updated tests, or explained why none are needed
 - [ ] I updated the README if the public API changed
 - [ ] I described any breaking change above
