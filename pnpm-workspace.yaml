@@ -4,3 +4,8 @@ packages:
 
 # Metro, Jest and Expo expect a flat node_modules
 nodeLinker: hoisted
+
+# pnpm fails the install until install scripts are allowed or denied
+allowBuilds:
+  # ships prebuilt binaries, so its script isn't needed
+  '@parcel/watcher': false
