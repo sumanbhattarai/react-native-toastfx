@@ -11,7 +11,23 @@ import {
   View,
 } from 'react-native';
 import { FullWindowOverlay } from 'react-native-screens';
-import Toast, { toast, type CustomToastHelpers } from 'react-native-toastfx';
+import Toast, {
+  toast,
+  type CustomToastHelpers,
+  type ToastTypes,
+} from 'react-native-toastfx';
+
+declare module 'react-native-toastfx' {
+  interface CustomToastTypes {
+    download: { file: string; progress: number };
+  }
+}
+
+const types: ToastTypes = {
+  download: ({ props }) => (
+    <DownloadToast file={props.file} progress={props.progress} />
+  ),
+};
 
 const save = () =>
   new Promise<{ name: string }>((resolve) =>
@@ -36,6 +52,37 @@ const InviteToast = ({ onReply }: { onReply: () => void }) => (
 const renderInvite = ({ dismiss }: CustomToastHelpers) => (
   <InviteToast onReply={dismiss} />
 );
+
+const DownloadToast = ({
+  file,
+  progress,
+}: {
+  file: string;
+  progress: number;
+}) => (
+  <View style={styles.download}>
+    <Text style={styles.downloadText}>
+      {file}: {progress}%
+    </Text>
+    <View style={styles.track}>
+      <View style={[styles.bar, { width: `${progress}%` }]} />
+    </View>
+  </View>
+);
+
+const download = () => {
+  let progress = 0;
+  const update = () => {
+    toast.show({
+      id: 'download',
+      type: 'download',
+      props: { file: 'Report.pdf', progress },
+    });
+    progress += 10;
+    if (progress <= 100) setTimeout(update, 200);
+  };
+  update();
+};
 
 export default function App() {
   const [isDark, setIsDark] = useState(false);
@@ -89,6 +136,7 @@ export default function App() {
           })
         }
       />
+      <Button title="Own type" onPress={download} />
       <Button
         title="Long, with a trailing view"
         onPress={() =>
@@ -138,13 +186,18 @@ export default function App() {
           <Button title="Close" onPress={() => setIsModalOpen(false)} />
           {/* iOS uses the overlay below instead */}
           {Platform.OS === 'ios' ? null : (
-            <Toast theme={theme} position={position} />
+            <Toast types={types} theme={theme} position={position} />
           )}
         </View>
       </Modal>
 
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Toast theme={theme} position={position} overlay={FullWindowOverlay} />
+      <Toast
+        types={types}
+        theme={theme}
+        position={position}
+        overlay={FullWindowOverlay}
+      />
     </View>
   );
 }
@@ -202,6 +255,24 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: '#ffffff',
+  },
+  download: {
+    gap: 8,
+    padding: 16,
+  },
+  downloadText: {
+    color: '#64748b',
+    fontWeight: '600',
+  },
+  track: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#cbd5e1',
+  },
+  bar: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: '#4f46e5',
   },
   chevron: {
     color: '#94a3b8',

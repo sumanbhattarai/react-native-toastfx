@@ -152,6 +152,52 @@ toast.custom(({ dismiss }) => <InviteToast onJoin={dismiss} />, {
 
 The card has no padding, so your component fills it. Its background, border and shadow come from `toastStyle` and `style`.
 
+### Your own toast types
+
+For a layout you use in many places, give it a name once and show it from anywhere:
+
+```tsx
+import Toast, { toast, type ToastTypes } from 'react-native-toastfx';
+
+const types: ToastTypes = {
+  order: ({ props, dismiss }) => (
+    <OrderToast id={props.orderId} onClose={dismiss} />
+  ),
+};
+
+<Toast types={types} />;
+
+toast.show({ type: 'order', props: { orderId: '42' } });
+```
+
+Your layout goes inside the toast card, like `toast.custom`. Return a component from it, as above, if you need hooks. It receives `id`, `type`, `title`, `message`, `action`, `icon`, `trailing`, `props` and `dismiss`.
+
+Use an object to style the card too, and a built-in name to replace that layout everywhere:
+
+```tsx
+const types: ToastTypes = {
+  success: {
+    render: ({ message }) => <MySuccessToast text={message} />,
+    style: { backgroundColor: '#ecfdf5', borderWidth: 0 },
+  },
+};
+```
+
+If you mount more than one `<Toast />`, such as one inside a modal, pass the same `types` to each.
+
+To have TypeScript check your type names and their `props`, declare them once, for example in `toast.d.ts`:
+
+```ts
+import 'react-native-toastfx';
+
+declare module 'react-native-toastfx' {
+  interface CustomToastTypes {
+    order: { orderId: string };
+    offline: undefined; // no props
+  }
+}
+```
+
 ### Top and bottom at once
 
 ```tsx
@@ -248,17 +294,18 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `toast`
 
-| Method                             | Description                                                                                                               |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `toast(input)`                     | Shows a plain toast without an icon and returns its id. `input` is a message or a [`ToastOptions`](#toastoptions) object  |
-| `toast.success(input)`             | Same, with an icon                                                                                                        |
-| `toast.error(input)`               | Same                                                                                                                      |
-| `toast.warning(input)`             | Same                                                                                                                      |
-| `toast.info(input)`                | Same                                                                                                                      |
-| `toast.loading(input)`             | Same, with a spinner. Stays open until you update or dismiss it                                                           |
-| `toast.promise(promise, messages)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions                                       |
-| `toast.custom(content, options?)`  | Shows your own component. `content` is an element or `({ id, dismiss }) => element`. See [options](#custom-toast-options) |
-| `toast.dismiss(id?)`               | Dismisses one toast, or all of them without an id                                                                         |
+| Method                             | Description                                                                                                                 |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `toast(input)`                     | Shows a plain toast without an icon and returns its id. `input` is a message or a [`ToastOptions`](#toastoptions) object    |
+| `toast.success(input)`             | Same, with an icon                                                                                                          |
+| `toast.error(input)`               | Same                                                                                                                        |
+| `toast.warning(input)`             | Same                                                                                                                        |
+| `toast.info(input)`                | Same                                                                                                                        |
+| `toast.loading(input)`             | Same, with a spinner. Stays open until you update or dismiss it                                                             |
+| `toast.promise(promise, messages)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions                                         |
+| `toast.show(options)`              | Shows a toast by `type`, including [your own types](#your-own-toast-types). Takes the same options, plus `type` and `props` |
+| `toast.custom(content, options?)`  | Shows your own component. `content` is an element or `({ id, dismiss }) => element`. See [options](#custom-toast-options)   |
+| `toast.dismiss(id?)`               | Dismisses one toast, or all of them without an id                                                                           |
 
 `showSuccess`, `showError`, `showWarning` and `showInfo` are the same functions as `toast.success` and so on.
 
@@ -299,6 +346,7 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 | `keyboardOffset`       | `number`                                      | `12`                                                                                     | Gap between bottom toasts and an open keyboard                                             |
 | `avoidKeyboard`        | `boolean`                                     | `true`                                                                                   | Moves bottom toasts above the keyboard. See [above the keyboard](#stay-above-the-keyboard) |
 | `overlay`              | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal)      |
+| `types`                | `ToastTypes`                                  | —                                                                                        | Your own layouts by name. See [your own toast types](#your-own-toast-types)                |
 | `theme`                | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                                   |
 | `duration`             | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open      |
 | `maxToasts`            | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                          |

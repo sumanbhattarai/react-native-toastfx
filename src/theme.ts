@@ -39,3 +39,6 @@ export const PALETTES: Record<'light' | 'dark', Palette> = {
     },
   },
 };
+
+export const isIconType = (type: string): type is ToastIconType =>
+  Object.hasOwn(PALETTES.light.accent, type);

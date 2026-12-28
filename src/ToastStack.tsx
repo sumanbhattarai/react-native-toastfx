@@ -17,19 +17,22 @@ import Animated, {
   useSharedValue,
   withTiming,
 } from 'react-native-reanimated';
-import type { Palette } from './theme';
+import { isIconType, type Palette } from './theme';
 import { ToastItem } from './ToastItem';
 import type {
   ToastEntry,
   ToastListeners,
   ToastPosition,
   ToastProps,
+  ToastTypeConfig,
+  ToastTypes,
 } from './types';
 
 const KEYBOARD_DURATION = 250;
 
 interface ToastStackProps extends Pick<
   ToastProps,
+  | 'types'
   | 'accentColors'
   | 'keyboardOffset'
   | 'avoidKeyboard'
@@ -53,6 +56,13 @@ interface ToastStackProps extends Pick<
   onRemove: (key: number) => void;
 }
 
+// the public type depends on which types the app has registered
+const getTypeConfig = (
+  types: ToastTypes | undefined,
+  type: string
+): ToastTypeConfig<unknown> | undefined =>
+  (types as Record<string, ToastTypeConfig<unknown>> | undefined)?.[type];
+
 // toasts are kept oldest first, so the newest one is drawn on top
 const getStackIndex = (toasts: ToastEntry[], index: number): number =>
   toasts.slice(index + 1).filter((toast) => !toast.isLeaving).length;
@@ -62,6 +72,7 @@ export const ToastStack = ({
   position,
   offset,
   maxToasts,
+  types,
   accentColors,
   keyboardOffset = 12,
   avoidKeyboard = true,
@@ -163,15 +174,16 @@ export const ToastStack = ({
                 {...itemProps}
                 key={toast.key}
                 toast={toast}
+                config={getTypeConfig(types, toast.type)}
                 position={position}
                 stackIndex={stackIndex}
                 isOverflowing={stackIndex >= maxToasts}
                 frontHeight={frontHeight}
                 onFrontLayout={setFrontHeight}
                 accentColor={
-                  toast.type === 'default'
-                    ? undefined
-                    : accentColors?.[toast.type]
+                  isIconType(toast.type)
+                    ? accentColors?.[toast.type]
+                    : undefined
                 }
               />
             );

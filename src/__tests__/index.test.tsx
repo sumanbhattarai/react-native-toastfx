@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
-import { StrictMode } from 'react';
+import { StrictMode, useState } from 'react';
 import {
   AccessibilityInfo,
   Keyboard,
@@ -16,8 +16,16 @@ import Toast, {
   showWarning,
   toast,
   TOAST_ANIMATION_PRESETS,
+  type ToastTypes,
 } from '..';
 import { resolveAnimationConfig } from '../animations';
+
+declare module '..' {
+  interface CustomToastTypes {
+    order: { orderId: string };
+    offline: undefined;
+  }
+}
 
 const show = (fn: () => void) => act(async () => fn());
 // in steps, so React can re-render between timers as it would in real time
@@ -760,5 +768,92 @@ describe('with the keyboard open', () => {
     await advance(400);
     expect(getAnimatedStackStyle()).toMatchObject({ bottom: 312 });
     listen.mockRestore();
+  });
+});
+
+describe('custom types', () => {
+  it('shows a registered type with its props', async () => {
+    const types: ToastTypes = {
+      order: ({ props, message, dismiss }) => (
+        <Text onPress={dismiss}>{`${message} ${props.orderId}`}</Text>
+      ),
+    };
+    await render(<Toast types={types} />);
+    await show(() => {
+      toast.show({ type: 'order', message: 'Order', props: { orderId: '42' } });
+    });
+
+    expect(screen.getByTestId('toast-order')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Order 42'));
+    await advance(400);
+    expect(screen.queryByText('Order 42')).toBeNull();
+  });
+
+  it('replaces a built-in layout and styles its card', async () => {
+    await render(
+      <Toast
+        toastStyle={{ backgroundColor: 'red', borderRadius: 1 }}
+        types={{
+          success: {
+            render: ({ message }) => <Text>{`My ${message}`}</Text>,
+            style: { backgroundColor: 'green' },
+          },
+        }}
+      />
+    );
+    await show(() => {
+      toast.success('Hello');
+    });
+
+    expect(screen.getByText('My Hello')).toBeTruthy();
+    expect(
+      StyleSheet.flatten(screen.getByTestId('toast-success').props.style)
+    ).toMatchObject({ backgroundColor: 'green', borderRadius: 1 });
+  });
+
+  it('keeps the state of a layout when types is written inline', async () => {
+    const Counter = () => {
+      const [count, setCount] = useState(0);
+      return (
+        <Text onPress={() => setCount(count + 1)}>{`count ${count}`}</Text>
+      );
+    };
+    const { rerender } = await render(
+      <Toast theme="light" types={{ offline: () => <Counter /> }} />
+    );
+    await show(() => {
+      toast.show({ type: 'offline' });
+    });
+    await fireEvent.press(screen.getByText('count 0'));
+    await rerender(
+      <Toast theme="dark" types={{ offline: () => <Counter /> }} />
+    );
+
+    expect(screen.getByText('count 1')).toBeTruthy();
+  });
+
+  it('shows built-in types by name', async () => {
+    await render(<Toast duration={1000} />);
+    await show(() => {
+      toast.show({ type: 'loading', message: 'Loading' });
+      toast.show({ type: 'default', message: 'Plain' });
+    });
+
+    await advance(2000);
+    expect(screen.getByText('Loading')).toBeTruthy();
+    expect(screen.queryByText('Plain')).toBeNull();
+  });
+
+  it('warns about a type without a layout', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation();
+    await render(<Toast />);
+    await show(() => {
+      toast.show({ type: 'offline' });
+    });
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn.mock.calls[0]?.[0]).toContain('"offline"');
+    expect(screen.getByText('Unknown toast type "offline"')).toBeTruthy();
+    warn.mockRestore();
   });
 });
