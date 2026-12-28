@@ -424,6 +424,11 @@ import { Easing } from 'react-native-reanimated'; // not from react-native
 
 The rest of the object goes to `withSpring` or `withTiming`. The fade-out takes as long as a timing `exit`. For a spring, set `fadeOutDuration` to give it more time before the toast is gone.
 
+## Guides
+
+- [Using toasts with React Navigation and Expo Router](./docs/navigation.md)
+- [Testing with Jest](./docs/testing.md)
+
 ## Requirements
 
 | Package                   | Version     |
