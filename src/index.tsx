@@ -27,6 +27,7 @@ export type {
   CustomToastHelpers,
   CustomToastOptions,
   ToastAction,
+  ToastAnimation,
   ToastAnimationConfig,
   ToastIconType,
   ToastInfo,

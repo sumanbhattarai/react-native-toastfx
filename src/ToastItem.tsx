@@ -19,7 +19,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { resolveAnimationConfig } from './animations';
+import { animateTo, getExit, resolveAnimationConfig } from './animations';
 import { isIconType, type Palette } from './theme';
 import { ToastIcon } from './ToastIcon';
 import type {
@@ -196,8 +196,8 @@ export const ToastItem = ({
   const release = (): void => {
     isHeld.current = false;
     if (isDismissed.current) return;
-    translateX.value = withSpring(0, animation.entrySpring);
-    translateY.value = withSpring(0, animation.entrySpring);
+    translateX.value = animateTo(0, animation.enter);
+    translateY.value = animateTo(0, animation.enter);
     startCountdown();
   };
 
@@ -256,7 +256,7 @@ export const ToastItem = ({
   );
 
   useEffect(() => {
-    translateY.value = withSpring(0, animation.entrySpring);
+    translateY.value = animateTo(0, animation.enter);
     opacity.value = withTiming(1, { duration: animation.fadeInDuration });
     // mount only: re-running would restart the entry animation
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -325,16 +325,16 @@ export const ToastItem = ({
     toast.onDismiss?.();
     listeners.onDismiss?.(getInfo(toast));
 
-    const timing = {
+    const exit = getExit(animation);
+    opacity.value = withTiming(0, {
       duration: animation.fadeOutDuration,
       easing: Easing.out(Easing.quad),
-    };
-    opacity.value = withTiming(0, timing);
+    });
     // toasts behind the front one fade in place instead of sliding through it
     if (exitSide.current !== 0) {
-      translateX.value = withTiming(exitSide.current * windowWidth, timing);
+      translateX.value = animateTo(exitSide.current * windowWidth, exit);
     } else if (isFront) {
-      translateY.value = withTiming(-EXIT_DISTANCE * inward, timing);
+      translateY.value = animateTo(-EXIT_DISTANCE * inward, exit);
     }
 
     const removeTimer = setTimeout(
