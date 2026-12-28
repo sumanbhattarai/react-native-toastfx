@@ -49,8 +49,10 @@ Run `pnpm check` before calling a change done. The Husky pre-commit hook runs it
 
 ## Git
 
+- Every change starts with a GitHub issue. Create one if none exists before you start.
 - Branch from `main` and open pull requests against `main`. There is no `develop` branch.
-- Name branches `type/short-description`, such as `fix/ios-shadow`.
-- Use Conventional Commits, such as `fix(toast): keep the shadow on iOS`. Commitlint checks this.
+- Name branches `type/issue-<number>-description`, such as `fix/issue-12-ios-shadow`.
+- Use Conventional Commits that end with the issue number, such as `fix(toast): keep the shadow on iOS (#12)`. Commitlint checks both.
+- Put `Closes #12` in the pull request description.
 - The commit type sets the next version, so choose it carefully: `fix` is a patch, `feat` is a minor. Mark breaking changes with `!`, such as `feat(toast)!:`, and explain them in a `BREAKING CHANGE:` footer.
 - Don't bump the version, edit `CHANGELOG.md` or run `pnpm release`. Maintainers do this when releasing.

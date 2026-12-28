@@ -84,11 +84,15 @@ Remember to add tests for your change if possible. Run the unit tests by:
 pnpm test
 ```
 
+### Start with an issue
+
+Every change starts with an [issue](https://github.com/sumanbhattarai/react-native-toastfx/issues), including small fixes. Open one if none exists yet, then use its number in your branch and commits.
+
 ### Branches
 
 `main` is the only long-lived branch. Create your branch from `main` and open your pull request against it.
 
-Name branches `type/short-description`, using the commit types below, e.g. `feat/swipe-to-dismiss` or `fix/ios-shadow`.
+Name branches `type/issue-<number>-description`, using the commit types below, e.g. `fix/issue-12-ios-shadow`.
 
 ### Commit message convention
 
@@ -101,7 +105,9 @@ We follow the [conventional commits specification](https://www.conventionalcommi
 - `test`: adding or updating tests, e.g. add integration tests using detox.
 - `chore`: tooling changes, e.g. change CI config.
 
-A commit hook verifies that your commit message matches this format.
+End the first line with the issue number, e.g. `fix(toast): keep the shadow on iOS (#12)`.
+
+A commit hook verifies that your commit message matches this format and names an issue.
 
 ### Git hooks
 
@@ -165,4 +171,5 @@ When you're sending a pull request:
 - Verify that linters and tests are passing.
 - Review the documentation to make sure it looks good.
 - Follow the pull request template when opening a pull request.
-- For pull requests that change the API or implementation, discuss with maintainers first by opening an issue.
+- Link the issue with `Closes #12` in the description, so it closes when the pull request is merged.
+- For changes to the API or implementation, agree on the approach in the issue first.
