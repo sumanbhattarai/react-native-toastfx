@@ -24,6 +24,17 @@ export default defineConfig([
     },
   },
   {
-    ignores: ['node_modules/', 'lib/'],
+    // a console call here would end up in every app that uses the library
+    files: ['src/**/*.{ts,tsx}'],
+    rules: { 'no-console': 'error' },
+  },
+  {
+    ignores: [
+      '**/node_modules/',
+      '**/.expo/',
+      'lib/',
+      'coverage/',
+      'example/dist/',
+    ],
   },
 ]);
