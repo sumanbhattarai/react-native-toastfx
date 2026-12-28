@@ -121,6 +121,8 @@ To publish new versions, run the following:
 pnpm release
 ```
 
+This updates the changelog, publishes to npm and pushes a version tag. The tag starts a GitHub Actions workflow that creates the GitHub release from the changelog.
+
 
 ### Scripts
 
