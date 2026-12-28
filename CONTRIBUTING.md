@@ -71,10 +71,11 @@ To check for linting errors, run the following:
 pnpm lint
 ```
 
-To fix formatting errors, run the following:
+To fix linting and formatting errors, run the following:
 
 ```sh
 pnpm lint:fix
+pnpm format
 ```
 
 Remember to add tests for your change if possible. Run the unit tests by:
@@ -82,7 +83,6 @@ Remember to add tests for your change if possible. Run the unit tests by:
 ```sh
 pnpm test
 ```
-
 
 ### Branches
 
@@ -107,9 +107,8 @@ A commit hook verifies that your commit message matches this format.
 
 We use [Husky](https://typicode.github.io/husky/). Running `pnpm install` sets up the hooks, which need the Node.js version in `.nvmrc`.
 
-- Before each commit, `pnpm check` runs the linter, type checks and tests. The commit is stopped if any of them fail.
+- Before each commit, `pnpm check` runs the formatting check, linter, type checks and tests. The commit is stopped if any of them fail.
 - The commit message is then checked against the convention above.
-
 
 ### Publishing to npm
 
@@ -123,7 +122,6 @@ pnpm release
 
 This updates the changelog, publishes to npm and pushes a version tag. The tag starts a GitHub Actions workflow that creates the GitHub release from the changelog.
 
-
 ### Scripts
 
 The `package.json` file contains various scripts for common tasks:
@@ -135,7 +133,9 @@ The `package.json` file contains various scripts for common tasks:
 - `pnpm test`: run unit tests with [Jest](https://jestjs.io/).
 - `pnpm test:watch`: rerun tests as files change.
 - `pnpm test:coverage`: run tests with a coverage report.
-- `pnpm check`: run the linter, type checks and tests.
+- `pnpm format`: format every file with [Prettier](https://prettier.io/).
+- `pnpm format:check`: check formatting without changing files.
+- `pnpm check`: run the formatting check, linter, type checks and tests.
 - `pnpm example start`: start the Metro server for the example app.
 - `pnpm example android`: run the example app on Android.
 - `pnpm example ios`: run the example app on iOS.

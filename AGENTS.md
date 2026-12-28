@@ -9,9 +9,10 @@ Use pnpm, not npm or Yarn. The repo relies on pnpm workspaces.
 ```sh
 pnpm install            # also builds lib/ and sets up git hooks
 pnpm typecheck
-pnpm lint               # pnpm lint:fix to format
+pnpm lint               # pnpm lint:fix to fix
+pnpm format             # format every file with Prettier
 pnpm test
-pnpm check              # all three of the above
+pnpm check              # formatting, lint, types and tests
 pnpm run prepare        # build lib/ with bob
 pnpm example start      # example app, also: ios, android, web
 ```

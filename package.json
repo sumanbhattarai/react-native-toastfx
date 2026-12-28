@@ -26,10 +26,12 @@
     "typecheck": "tsc",
     "lint": "eslint \"**/*.{js,ts,tsx}\"",
     "lint:fix": "eslint \"**/*.{js,ts,tsx}\" --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:coverage": "jest --coverage",
-    "check": "node --run lint && node --run typecheck && node --run test",
+    "check": "node --run format:check && node --run lint && node --run typecheck && node --run test",
     "release": "release-it --only-version"
   },
   "keywords": [
@@ -117,13 +119,6 @@
         }
       ]
     ]
-  },
-  "prettier": {
-    "quoteProps": "consistent",
-    "singleQuote": true,
-    "tabWidth": 2,
-    "trailingComma": "es5",
-    "useTabs": false
   },
   "jest": {
     "preset": "@react-native/jest-preset",
