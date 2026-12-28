@@ -110,6 +110,19 @@ We use [Husky](https://typicode.github.io/husky/). Running `pnpm install` sets u
 - Before each commit, `pnpm check` runs the formatting check, linter, type checks and tests. The commit is stopped if any of them fail.
 - The commit message is then checked against the convention above.
 
+### Versioning
+
+We follow [semantic versioning](https://semver.org/). The commits since the last release decide the next version:
+
+| Commit                                                 | Release | Example        |
+| ------------------------------------------------------ | ------- | -------------- |
+| `fix`, `perf`                                          | Patch   | 2.0.1 to 2.0.2 |
+| `feat`                                                 | Minor   | 2.0.1 to 2.1.0 |
+| Any type with `!`, or with a `BREAKING CHANGE:` footer | Major   | 2.0.1 to 3.0.0 |
+| `docs`, `chore`, `refactor`, `test`                    | None    |                |
+
+The biggest change wins. Removing or renaming an export, prop or type is a breaking change, and so is raising the minimum version of a peer dependency.
+
 ### Publishing to npm
 
 We use [release-it](https://github.com/release-it/release-it) to make it easier to publish new versions. It handles common tasks like bumping version based on semver, creating tags and releases etc.
@@ -121,6 +134,8 @@ pnpm release
 ```
 
 This updates the changelog, publishes to npm and pushes a version tag. The tag starts a GitHub Actions workflow that creates the GitHub release from the changelog.
+
+When there is nothing to release, it stops without publishing. To release anyway, name the version bump, such as `pnpm release patch`.
 
 ### Scripts
 

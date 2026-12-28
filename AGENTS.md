@@ -52,5 +52,5 @@ Run `pnpm check` before calling a change done. The Husky pre-commit hook runs it
 - Branch from `main` and open pull requests against `main`. There is no `develop` branch.
 - Name branches `type/short-description`, such as `fix/ios-shadow`.
 - Use Conventional Commits, such as `fix(toast): keep the shadow on iOS`. Commitlint checks this.
-- Describe breaking changes in a `BREAKING CHANGE:` footer.
+- The commit type sets the next version, so choose it carefully: `fix` is a patch, `feat` is a minor. Mark breaking changes with `!`, such as `feat(toast)!:`, and explain them in a `BREAKING CHANGE:` footer.
 - Don't bump the version, edit `CHANGELOG.md` or run `pnpm release`. Maintainers do this when releasing.
