@@ -709,14 +709,15 @@ it('applies contentStyle to built-in layouts only', async () => {
   expect(tree).toContain('"paddingHorizontal":88');
 });
 
+// Styles set after mount don't show up in props.style. The cast is there because
+// the types come from the web version, which takes no arguments.
+const readStyle = getAnimatedStyle as unknown as (node: unknown) => object;
+const getAnimatedStackStyle = (position: 'top' | 'bottom') =>
+  readStyle(screen.getByTestId(`toast-stack-${position}`));
+
 describe('with the keyboard open', () => {
   const SCREEN_HEIGHT = 800;
   const KEYBOARD_TOP = 500;
-  // styles set after mount don't show up in props.style
-  // and the types of getAnimatedStyle come from its web version, without arguments
-  const readStyle = getAnimatedStyle as unknown as (node: unknown) => object;
-  const getAnimatedStackStyle = () =>
-    readStyle(screen.getByTestId('toast-stack-bottom'));
   const spies: { mockRestore: () => void }[] = [];
 
   beforeEach(() => {
@@ -749,7 +750,7 @@ describe('with the keyboard open', () => {
       toast('Hello');
     });
     await advance(400);
-    expect(getAnimatedStackStyle()).toMatchObject({ bottom });
+    expect(getAnimatedStackStyle('bottom')).toMatchObject({ bottom });
   });
 
   it('turns keyboard avoidance off and on', async () => {
@@ -761,12 +762,12 @@ describe('with the keyboard open', () => {
       toast({ message: 'Hello', duration: Infinity });
     });
     await advance(400);
-    expect(getAnimatedStackStyle()).toMatchObject({ bottom: 20 });
+    expect(getAnimatedStackStyle('bottom')).toMatchObject({ bottom: 20 });
     expect(listen).not.toHaveBeenCalled();
 
     await rerender(<Toast position="bottom" offset={20} avoidKeyboard />);
     await advance(400);
-    expect(getAnimatedStackStyle()).toMatchObject({ bottom: 312 });
+    expect(getAnimatedStackStyle('bottom')).toMatchObject({ bottom: 312 });
     listen.mockRestore();
   });
 });
@@ -855,5 +856,61 @@ describe('custom types', () => {
     expect(warn.mock.calls[0]?.[0]).toContain('"offline"');
     expect(screen.getByText('Unknown toast type "offline"')).toBeTruthy();
     warn.mockRestore();
+  });
+});
+
+describe('offset of a single toast', () => {
+  const settle = () => advance(300);
+
+  it('moves the stack until the toast leaves', async () => {
+    await render(<Toast offset={10} />);
+    await show(() => {
+      toast.loading('Staying');
+    });
+    await settle();
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 10 });
+
+    let id = '';
+    await show(() => {
+      id = toast({ message: 'Moved', offset: 90 });
+    });
+    // animated, not a jump
+    expect(getAnimatedStackStyle('top')).not.toMatchObject({ top: 90 });
+    await settle();
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 90 });
+
+    await show(() => {
+      toast('Newer, without an offset');
+    });
+    await settle();
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 90 });
+
+    await show(() => toast.dismiss(id));
+    await settle();
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 10 });
+  });
+
+  it('appears in place and stays there while leaving', async () => {
+    await render(<Toast offset={10} />);
+    await show(() => {
+      toast({ message: 'Hello', offset: 90 });
+    });
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 90 });
+
+    await show(() => toast.dismiss());
+    await advance(150);
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 90 });
+  });
+
+  it('is kept when the toast is updated', async () => {
+    await render(<Toast offset={10} />);
+    await show(() => {
+      toast.loading({ id: 'save', message: 'Saving', offset: 90 });
+    });
+    await show(() => {
+      toast.success({ id: 'save', message: 'Saved' });
+    });
+    await settle();
+    expect(getAnimatedStackStyle('top')).toMatchObject({ top: 90 });
   });
 });

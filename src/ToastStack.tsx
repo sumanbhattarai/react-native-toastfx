@@ -28,7 +28,7 @@ import type {
   ToastTypes,
 } from './types';
 
-const KEYBOARD_DURATION = 250;
+const MOVE_DURATION = 250;
 
 interface ToastStackProps extends Pick<
   ToastProps,
@@ -85,6 +85,8 @@ export const ToastStack = ({
   // react-native-web has no Keyboard.metrics
   const keyboardTop = useRef(Keyboard.metrics?.()?.screenY);
   const inset = useSharedValue(offset);
+  const [initialOffset] = useState(offset);
+  const isPlaced = useRef(false);
 
   const updateInset = useCallback(
     (duration: number): void => {
@@ -121,17 +123,18 @@ export const ToastStack = ({
   }, [isAvoiding]);
 
   useEffect(() => {
-    updateInset(0);
+    updateInset(isPlaced.current ? MOVE_DURATION : 0);
+    isPlaced.current = true;
     if (!isAvoiding) return;
 
     const isIOS = Platform.OS === 'ios';
     const handleShow = ({ endCoordinates, duration }: KeyboardEvent): void => {
       keyboardTop.current = endCoordinates.screenY;
-      updateInset(duration || KEYBOARD_DURATION);
+      updateInset(duration || MOVE_DURATION);
     };
     const handleHide = (event?: KeyboardEvent): void => {
       keyboardTop.current = undefined;
-      updateInset(event?.duration || KEYBOARD_DURATION);
+      updateInset(event?.duration || MOVE_DURATION);
     };
     // Android only reports the keyboard once it has finished moving
     const subscriptions = [
@@ -162,7 +165,7 @@ export const ToastStack = ({
         />
       ) : null}
       <Animated.View
-        style={[styles.wrapper, { [position]: offset }, insetStyle]}
+        style={[styles.wrapper, { [position]: initialOffset }, insetStyle]}
         pointerEvents="box-none"
         testID={`toast-stack-${position}`}
       >

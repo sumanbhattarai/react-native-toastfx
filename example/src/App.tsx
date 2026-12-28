@@ -163,6 +163,12 @@ export default function App() {
         title="Plain at bottom"
         onPress={() => toast({ message: 'Link copied', position: 'bottom' })}
       />
+      <Button
+        title="Higher at bottom"
+        onPress={() =>
+          toast({ message: 'Added to cart', position: 'bottom', offset: 160 })
+        }
+      />
       <TextInput
         placeholder="Focus to open the keyboard"
         placeholderTextColor="#94a3b8"

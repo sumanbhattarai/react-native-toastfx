@@ -58,8 +58,9 @@ const Toast = ({
                 isVisible(toast)
                   ? {
                       ...event.toast,
-                      // an update that names no position stays where it is
+                      // an update that names no position or offset stays where it is
                       position: event.toast.position ?? toast.position,
+                      offset: event.toast.offset ?? toast.offset,
                       key: toast.key,
                       revision: key,
                       isLeaving: false,
@@ -101,6 +102,14 @@ const Toast = ({
     return custom ?? DEFAULT_OFFSETS[edge];
   };
 
+  const getToastOffset = (edgeToasts: ToastEntry[]): number | undefined => {
+    const staying = edgeToasts.filter((toast) => !toast.isLeaving);
+    // the last toast keeps its offset while it leaves, so the stack doesn't jump
+    return (staying.length > 0 ? staying : edgeToasts).findLast(
+      (toast) => toast.offset !== undefined
+    )?.offset;
+  };
+
   const stacks = POSITIONS.map((edge) => {
     const edgeToasts = toasts.filter(
       (toast) => (toast.position ?? position) === edge
@@ -111,7 +120,7 @@ const Toast = ({
         key={edge}
         toasts={edgeToasts}
         position={edge}
-        offset={getOffset(edge)}
+        offset={getToastOffset(edgeToasts) ?? getOffset(edge)}
         maxToasts={maxToasts}
         dismissible={dismissible}
         duration={duration}
