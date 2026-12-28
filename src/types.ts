@@ -31,6 +31,11 @@ export interface ToastOptions {
   icon?: ReactNode;
   /** Overrides the `position` of `<Toast />` for this toast. */
   position?: ToastPosition;
+  /**
+   * Distance from the edge for this toast. Toasts on one edge share a stack, so
+   * the newest toast with an offset moves all of them until it leaves.
+   */
+  offset?: number;
   /** Style for this card, on top of `toastStyle`. */
   style?: StyleProp<ViewStyle>;
   /** Overrides `dismissible` of `<Toast />` for this toast. */
@@ -79,6 +84,7 @@ export interface CustomToastOptions extends Pick<
   | 'id'
   | 'duration'
   | 'position'
+  | 'offset'
   | 'style'
   | 'dismissible'
   | 'animationConfig'
