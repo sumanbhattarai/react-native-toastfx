@@ -7,13 +7,11 @@ import type {
   ToastType,
 } from './types';
 
-const DEFAULT_DURATION = 4000;
-
 let lastId = 0;
 const createId = (): string => `toast-${++lastId}`;
 
 const createShow =
-  (type: ToastType, defaultDuration = DEFAULT_DURATION) =>
+  (type: ToastType, defaultDuration?: number) =>
   (input: ToastInput): string => {
     const options = typeof input === 'string' ? { message: input } : input;
     const id = options.id ?? createId();
@@ -62,7 +60,6 @@ const custom = (
     type: 'default',
     message: '',
     content,
-    duration: options.duration ?? DEFAULT_DURATION,
   });
   return id;
 };

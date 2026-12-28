@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { StrictMode } from 'react';
 import {
   AccessibilityInfo,
   Keyboard,
@@ -515,4 +516,75 @@ it('listens to the keyboard only for bottom toasts', async () => {
   });
   expect(listen).toHaveBeenCalledWith('keyboardWillShow', expect.any(Function));
   listen.mockRestore();
+});
+
+it('uses the duration of <Toast /> unless a toast sets its own', async () => {
+  await render(<Toast duration={1000} />);
+  await show(() => {
+    toast('Default');
+    toast({ message: 'Own', duration: 3000 });
+    toast.loading('Loading');
+  });
+
+  await advance(1400);
+  expect(screen.queryByText('Default')).toBeNull();
+  expect(screen.getByText('Own')).toBeTruthy();
+  await advance(2000);
+  expect(screen.queryByText('Own')).toBeNull();
+  expect(screen.getByText('Loading')).toBeTruthy();
+});
+
+it('runs the callbacks of the toast, then those of <Toast />', async () => {
+  // Reanimated uses findHostInstance, which logs an error in StrictMode
+  const logError = jest.spyOn(console, 'error').mockImplementation();
+  const calls: unknown[] = [];
+  const log = (name: string) => (info?: unknown) => calls.push([name, info]);
+  await render(
+    <StrictMode>
+      <Toast
+        onShow={log('all shown')}
+        onPress={log('all pressed')}
+        onDismiss={log('all dismissed')}
+      />
+    </StrictMode>
+  );
+  await show(() => {
+    toast.info({
+      id: 'a',
+      message: 'Hello',
+      onShow: log('shown'),
+      onPress: log('pressed'),
+      onDismiss: log('dismissed'),
+    });
+  });
+  await grab();
+  await letGo();
+  await advance(400);
+
+  const info = { id: 'a', type: 'info', title: undefined, message: 'Hello' };
+  expect(calls).toEqual([
+    ['shown', undefined],
+    ['all shown', info],
+    ['pressed', undefined],
+    ['all pressed', info],
+    ['dismissed', undefined],
+    ['all dismissed', info],
+  ]);
+  logError.mockRestore();
+});
+
+it('runs onShow again when a toast is updated', async () => {
+  const onShow = jest.fn();
+  await render(<Toast onShow={onShow} />);
+  await show(() => {
+    toast.loading({ id: 'save', message: 'Saving' });
+  });
+  await show(() => {
+    toast.success({ id: 'save', message: 'Saved' });
+  });
+
+  expect(onShow.mock.calls.map(([{ type }]) => type)).toEqual([
+    'loading',
+    'success',
+  ]);
 });

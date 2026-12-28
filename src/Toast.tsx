@@ -5,6 +5,8 @@ import { PALETTES } from './theme';
 import { ToastStack } from './ToastStack';
 import type { ToastEntry, ToastPosition, ToastProps } from './types';
 
+const DEFAULT_DURATION = 4000;
+
 const POSITIONS: ToastPosition[] = ['top', 'bottom'];
 
 const DEFAULT_OFFSETS: Record<ToastPosition, number> = {
@@ -19,6 +21,10 @@ const Toast = ({
   theme = 'system',
   maxToasts = 3,
   dismissible = true,
+  duration = DEFAULT_DURATION,
+  onShow,
+  onPress,
+  onDismiss,
   overlay: Overlay,
   ...stackProps
 }: ToastProps) => {
@@ -108,6 +114,8 @@ const Toast = ({
         offset={getOffset(edge)}
         maxToasts={maxToasts}
         dismissible={dismissible}
+        duration={duration}
+        listeners={{ onShow, onPress, onDismiss }}
         palette={palette}
         onDismiss={dismissToast}
         onRemove={removeToast}

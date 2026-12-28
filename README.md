@@ -228,22 +228,23 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `ToastOptions`
 
-| Option      | Type                                     | Default                     | Description                                              |
-| ----------- | ---------------------------------------- | --------------------------- | -------------------------------------------------------- |
-| `message`   | `string`                                 | required                    | The text, up to 3 lines                                  |
-| `title`     | `string`                                 | —                           | Shown above the message                                  |
-| `duration`  | `number`                                 | `4000`, loading: `Infinity` | Auto-dismiss time in ms                                  |
-| `action`    | `{ label: string; onPress: () => void }` | —                           | Button on the right. Dismisses the toast after it runs   |
-| `icon`      | `ReactNode`                              | by type                     | Replaces the icon. `null` removes it                     |
-| `id`        | `string`                                 | generated                   | Reuse an id to update a visible toast                    |
-| `position`  | `'top' \| 'bottom'`                      | from `<Toast />`            | Where this toast appears                                 |
-| `style`     | `ViewStyle`                              | —                           | Style for this card, on top of `toastStyle`              |
-| `onPress`   | `() => void`                             | —                           | Runs on tap, before the toast is dismissed               |
-| `onDismiss` | `() => void`                             | —                           | Runs once when the toast starts to leave, for any reason |
+| Option      | Type                                     | Default                               | Description                                               |
+| ----------- | ---------------------------------------- | ------------------------------------- | --------------------------------------------------------- |
+| `message`   | `string`                                 | required                              | The text, up to 3 lines                                   |
+| `title`     | `string`                                 | —                                     | Shown above the message                                   |
+| `duration`  | `number`                                 | from `<Toast />`, loading: `Infinity` | Auto-dismiss time in ms                                   |
+| `action`    | `{ label: string; onPress: () => void }` | —                                     | Button on the right. Dismisses the toast after it runs    |
+| `icon`      | `ReactNode`                              | by type                               | Replaces the icon. `null` removes it                      |
+| `id`        | `string`                                 | generated                             | Reuse an id to update a visible toast                     |
+| `position`  | `'top' \| 'bottom'`                      | from `<Toast />`                      | Where this toast appears                                  |
+| `style`     | `ViewStyle`                              | —                                     | Style for this card, on top of `toastStyle`               |
+| `onShow`    | `() => void`                             | —                                     | Runs when the toast appears, and again when it is updated |
+| `onPress`   | `() => void`                             | —                                     | Runs on tap, before the toast is dismissed                |
+| `onDismiss` | `() => void`                             | —                                     | Runs once when the toast starts to leave, for any reason  |
 
 #### Custom toast options
 
-`toast.custom` takes `id`, `duration`, `position`, `style`, `onPress` and `onDismiss` from above, plus `accessibilityLabel`: the text VoiceOver announces on iOS.
+`toast.custom` takes `id`, `duration`, `position`, `style`, `onShow`, `onPress` and `onDismiss` from above, plus `accessibilityLabel`: the text VoiceOver announces on iOS.
 
 ### `<Toast />`
 
@@ -253,6 +254,7 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 | `offset`          | `number \| { top?: number; bottom?: number }` | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from the edge. A number applies to `position` only                           |
 | `overlay`         | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal) |
 | `theme`           | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                              |
+| `duration`        | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open |
 | `maxToasts`       | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                     |
 | `dismissible`     | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                     |
 | `accentColors`    | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                   |
@@ -260,6 +262,17 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 | `titleStyle`      | `TextStyle`                                   | —                                                                                        | Style for the title                                                                   |
 | `messageStyle`    | `TextStyle`                                   | —                                                                                        | Style for the message                                                                 |
 | `animationConfig` | [`ToastAnimationConfig`](#animation)          | —                                                                                        | Adjusts the motion                                                                    |
+
+#### Callbacks for every toast
+
+`onShow`, `onPress` and `onDismiss` on `<Toast />` run for every toast it shows, after the toast's own callback. They receive `{ id, type, title, message }`:
+
+```tsx
+<Toast
+  duration={3000}
+  onShow={(shown) => analytics.track('toast', { type: shown.type })}
+/>
+```
 
 ### Animation
 
