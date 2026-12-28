@@ -216,6 +216,20 @@ toast.info({
 });
 ```
 
+### Stay above the keyboard
+
+Bottom toasts move above the keyboard by themselves. Change the gap with `keyboardOffset`:
+
+```tsx
+<Toast position="bottom" keyboardOffset={24} />
+```
+
+If `<Toast />` is inside a view that already moves for the keyboard, such as `KeyboardAvoidingView`, toasts can end up too high. Turn it off there:
+
+```tsx
+<Toast position="bottom" avoidKeyboard={false} />
+```
+
 ### Follow the safe area
 
 The default offsets suit most phones. To match the notch or home indicator exactly:
@@ -278,23 +292,25 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `<Toast />`
 
-| Prop                   | Type                                          | Default                                                                                  | Description                                                                           |
-| ---------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `position`             | `'top' \| 'bottom'`                           | `'top'`                                                                                  | Where toasts appear                                                                   |
-| `offset`               | `number \| { top?: number; bottom?: number }` | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from the edge. A number applies to `position` only                           |
-| `overlay`              | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal) |
-| `theme`                | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                              |
-| `duration`             | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open |
-| `maxToasts`            | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                     |
-| `dismissible`          | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                     |
-| `accentColors`         | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                   |
-| `toastStyle`           | `ViewStyle`                                   | —                                                                                        | Style for the card                                                                    |
-| `titleStyle`           | `TextStyle`                                   | —                                                                                        | Style for the title                                                                   |
-| `messageStyle`         | `TextStyle`                                   | —                                                                                        | Style for the message                                                                 |
-| `titleNumberOfLines`   | `number`                                      | `1`                                                                                      | Lines before the title is cut off. `0` for no limit                                   |
-| `messageNumberOfLines` | `number`                                      | `3`                                                                                      | Same, for the message                                                                 |
-| `contentStyle`         | `ViewStyle`                                   | —                                                                                        | Style for the row inside the card, such as padding or gap                             |
-| `animationConfig`      | [`ToastAnimationConfig`](#animation)          | —                                                                                        | Adjusts the motion                                                                    |
+| Prop                   | Type                                          | Default                                                                                  | Description                                                                                |
+| ---------------------- | --------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| `position`             | `'top' \| 'bottom'`                           | `'top'`                                                                                  | Where toasts appear                                                                        |
+| `offset`               | `number \| { top?: number; bottom?: number }` | top: `60` on iOS, status bar + `16` on Android. bottom: `50` iOS, `64` Android, `24` web | Distance from the edge. A number applies to `position` only                                |
+| `keyboardOffset`       | `number`                                      | `12`                                                                                     | Gap between bottom toasts and an open keyboard                                             |
+| `avoidKeyboard`        | `boolean`                                     | `true`                                                                                   | Moves bottom toasts above the keyboard. See [above the keyboard](#stay-above-the-keyboard) |
+| `overlay`              | `ComponentType`                               | —                                                                                        | iOS only. Pass `FullWindowOverlay` to [show above modals](#show-toasts-above-a-modal)      |
+| `theme`                | `'system' \| 'light' \| 'dark'`               | `'system'`                                                                               | Follows the device appearance unless set                                                   |
+| `duration`             | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open      |
+| `maxToasts`            | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                          |
+| `dismissible`          | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                          |
+| `accentColors`         | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                        |
+| `toastStyle`           | `ViewStyle`                                   | —                                                                                        | Style for the card                                                                         |
+| `titleStyle`           | `TextStyle`                                   | —                                                                                        | Style for the title                                                                        |
+| `messageStyle`         | `TextStyle`                                   | —                                                                                        | Style for the message                                                                      |
+| `titleNumberOfLines`   | `number`                                      | `1`                                                                                      | Lines before the title is cut off. `0` for no limit                                        |
+| `messageNumberOfLines` | `number`                                      | `3`                                                                                      | Same, for the message                                                                      |
+| `contentStyle`         | `ViewStyle`                                   | —                                                                                        | Style for the row inside the card, such as padding or gap                                  |
+| `animationConfig`      | [`ToastAnimationConfig`](#animation)          | —                                                                                        | Adjusts the motion                                                                         |
 
 #### Callbacks for every toast
 

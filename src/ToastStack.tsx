@@ -26,12 +26,13 @@ import type {
   ToastProps,
 } from './types';
 
-const KEYBOARD_GAP = 12;
 const KEYBOARD_DURATION = 250;
 
 interface ToastStackProps extends Pick<
   ToastProps,
   | 'accentColors'
+  | 'keyboardOffset'
+  | 'avoidKeyboard'
   | 'toastStyle'
   | 'contentStyle'
   | 'titleStyle'
@@ -62,10 +63,12 @@ export const ToastStack = ({
   offset,
   maxToasts,
   accentColors,
+  keyboardOffset = 12,
+  avoidKeyboard = true,
   ...itemProps
 }: ToastStackProps) => {
   const [frontHeight, setFrontHeight] = useState<number>();
-  const isBottom = position === 'bottom';
+  const isAvoiding = position === 'bottom' && avoidKeyboard;
 
   const anchor = useRef<ComponentRef<typeof View>>(null);
   // react-native-web has no Keyboard.metrics
@@ -75,14 +78,14 @@ export const ToastStack = ({
   const updateInset = useCallback(
     (duration: number): void => {
       const top = keyboardTop.current;
-      if (!isBottom || top === undefined) {
+      if (!isAvoiding || top === undefined) {
         inset.value = withTiming(offset, { duration });
         return;
       }
       // Measured rather than using the keyboard height: Android may already have
       // resized the parent, and the parent may not reach the screen edge.
       const liftAbove = (y: number): void => {
-        inset.value = withTiming(Math.max(offset, y - top + KEYBOARD_GAP), {
+        inset.value = withTiming(Math.max(offset, y - top + keyboardOffset), {
           duration,
         });
       };
@@ -96,12 +99,19 @@ export const ToastStack = ({
         anchor.current?.measureInWindow((_x, y) => liftAbove(y));
       }
     },
-    [inset, isBottom, offset]
+    [inset, isAvoiding, keyboardOffset, offset]
   );
+
+  // the keyboard may have opened or closed while nothing was listening
+  useEffect(() => {
+    keyboardTop.current = isAvoiding
+      ? Keyboard.metrics?.()?.screenY
+      : undefined;
+  }, [isAvoiding]);
 
   useEffect(() => {
     updateInset(0);
-    if (!isBottom) return;
+    if (!isAvoiding) return;
 
     const isIOS = Platform.OS === 'ios';
     const handleShow = ({ endCoordinates, duration }: KeyboardEvent): void => {
@@ -124,15 +134,15 @@ export const ToastStack = ({
       ),
     ];
     return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, [isBottom, updateInset]);
+  }, [isAvoiding, updateInset]);
 
   const insetStyle = useAnimatedStyle(() =>
-    isBottom ? { bottom: inset.value } : { top: inset.value }
+    position === 'bottom' ? { bottom: inset.value } : { top: inset.value }
   );
 
   return (
     <>
-      {isBottom ? (
+      {isAvoiding ? (
         <View
           ref={anchor}
           collapsable={false}
