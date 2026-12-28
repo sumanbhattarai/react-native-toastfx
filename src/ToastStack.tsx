@@ -33,8 +33,11 @@ interface ToastStackProps extends Pick<
   ToastProps,
   | 'accentColors'
   | 'toastStyle'
+  | 'contentStyle'
   | 'titleStyle'
   | 'messageStyle'
+  | 'titleNumberOfLines'
+  | 'messageNumberOfLines'
   | 'animationConfig'
 > {
   toasts: ToastEntry[];

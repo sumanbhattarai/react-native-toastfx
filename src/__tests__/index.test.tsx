@@ -654,3 +654,47 @@ it('merges the animation of a toast over the shared one', async () => {
   await advance(200);
   expect(screen.queryByText('Hello')).toBeNull();
 });
+
+it('limits lines by default, for every toast, or for one', async () => {
+  const lines = (text: string) => screen.getByText(text).props.numberOfLines;
+  const { rerender } = await render(<Toast />);
+  await show(() => {
+    toast({ title: 'Title', message: 'Hello' });
+    toast({ message: 'Own', messageNumberOfLines: 0 });
+  });
+  expect([lines('Title'), lines('Hello'), lines('Own')]).toEqual([1, 3, 0]);
+
+  await rerender(<Toast titleNumberOfLines={2} messageNumberOfLines={5} />);
+  expect([lines('Title'), lines('Hello'), lines('Own')]).toEqual([2, 5, 0]);
+});
+
+it('shows trailing content next to the action button', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast({
+      message: 'Hello',
+      trailing: <Text>trailing</Text>,
+      action: { label: 'Undo', onPress: () => {} },
+    });
+  });
+
+  const texts = screen
+    .getAllByText(/Hello|trailing|Undo/)
+    .map((node) => node.props.children);
+  expect(texts).toEqual(['Hello', 'trailing', 'Undo']);
+});
+
+it('applies contentStyle to built-in layouts only', async () => {
+  await render(<Toast contentStyle={{ paddingVertical: 77 }} />);
+  await show(() => {
+    toast.custom(<Text>Custom</Text>);
+  });
+  expect(JSON.stringify(screen.toJSON())).not.toContain('"paddingVertical":77');
+
+  await show(() => {
+    toast({ message: 'Hello', contentStyle: { paddingHorizontal: 88 } });
+  });
+  const tree = JSON.stringify(screen.toJSON());
+  expect(tree).toContain('"paddingVertical":77');
+  expect(tree).toContain('"paddingHorizontal":88');
+});

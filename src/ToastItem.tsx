@@ -62,7 +62,13 @@ const getInfo = ({ id, type, title, message }: ToastEntry): ToastInfo => ({
 
 interface ToastItemProps extends Pick<
   ToastProps,
-  'toastStyle' | 'titleStyle' | 'messageStyle' | 'animationConfig'
+  | 'toastStyle'
+  | 'contentStyle'
+  | 'titleStyle'
+  | 'messageStyle'
+  | 'titleNumberOfLines'
+  | 'messageNumberOfLines'
+  | 'animationConfig'
 > {
   toast: ToastEntry;
   /** 0 is the front toast */
@@ -96,8 +102,11 @@ export const ToastItem = ({
   onDismiss,
   onRemove,
   toastStyle,
+  contentStyle: sharedContentStyle,
   titleStyle,
   messageStyle,
+  titleNumberOfLines = 1,
+  messageNumberOfLines = 3,
   animationConfig,
 }: ToastItemProps) => {
   const { key, revision, type, title, message, action, icon, isLeaving } =
@@ -329,7 +338,7 @@ export const ToastItem = ({
     ],
   }));
 
-  const contentStyle = useAnimatedStyle(() => ({
+  const fadeStyle = useAnimatedStyle(() => ({
     opacity: interpolate(depth.value, [0, 0.8], [1, 0], Extrapolation.CLAMP),
   }));
 
@@ -365,7 +374,12 @@ export const ToastItem = ({
       <View style={[styles.clip, { borderRadius }]}>
         <AnimatedView
           onLayout={handleContentLayout}
-          style={[isCustom ? null : styles.content, contentStyle]}
+          style={[
+            isCustom
+              ? null
+              : [styles.content, sharedContentStyle, toast.contentStyle],
+            fadeStyle,
+          ]}
         >
           {isCustom ? (
             <View style={styles.custom} accessibilityLiveRegion="polite">
@@ -402,7 +416,9 @@ export const ToastItem = ({
                         titleStyle,
                         toast.titleStyle,
                       ]}
-                      numberOfLines={1}
+                      numberOfLines={
+                        toast.titleNumberOfLines ?? titleNumberOfLines
+                      }
                     >
                       {title}
                     </Text>
@@ -418,12 +434,16 @@ export const ToastItem = ({
                       messageStyle,
                       toast.messageStyle,
                     ]}
-                    numberOfLines={3}
+                    numberOfLines={
+                      toast.messageNumberOfLines ?? messageNumberOfLines
+                    }
                   >
                     {message}
                   </Text>
                 </View>
               </View>
+
+              {toast.trailing}
 
               {action ? (
                 <Pressable
