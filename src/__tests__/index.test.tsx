@@ -753,6 +753,48 @@ describe('with the keyboard open', () => {
     expect(getAnimatedStackStyle('bottom')).toMatchObject({ bottom });
   });
 
+  it('keeps up with the iOS keyboard while it opens and closes', async () => {
+    jest.spyOn(Keyboard, 'metrics').mockReturnValue(undefined);
+    const listen = jest.spyOn(Keyboard, 'addListener');
+    await render(<Toast position="bottom" offset={12} />);
+    await show(() => {
+      toast({ message: 'Hello', duration: Infinity });
+    });
+    await advance(400);
+    const emit = (name: string) =>
+      act(async () => {
+        const [, listener] = listen.mock.calls.findLast(
+          ([event]) => event === name
+        )!;
+        const frame = { screenX: 0, width: 400, height: 300 };
+        listener({
+          duration: 250,
+          easing: 'keyboard',
+          isEventFromThisApp: true,
+          startCoordinates: { ...frame, screenY: SCREEN_HEIGHT },
+          endCoordinates: { ...frame, screenY: KEYBOARD_TOP },
+        });
+      });
+    const getBottom = () =>
+      (getAnimatedStackStyle('bottom') as { bottom: number }).bottom;
+
+    await emit('keyboardWillShow');
+    await advance(100);
+    // by now the top of the keyboard is about 163 from the bottom
+    expect(getBottom()).toBeGreaterThan(163);
+    await advance(600);
+    expect(getBottom()).toBe(312);
+
+    await emit('keyboardWillHide');
+    await advance(100);
+    // and here about 137
+    expect(getBottom()).toBeGreaterThan(137);
+    expect(getBottom()).toBeLessThan(180);
+    await advance(600);
+    expect(getBottom()).toBe(12);
+    listen.mockRestore();
+  });
+
   it('turns keyboard avoidance off and on', async () => {
     const listen = jest.spyOn(Keyboard, 'addListener');
     const { rerender } = await render(
