@@ -4,6 +4,7 @@ import type {
   CustomToastOptions,
   ToastInput,
   ToastPromiseMessages,
+  ToastShowOptions,
   ToastType,
 } from './types';
 
@@ -64,12 +65,26 @@ const custom = (
   return id;
 };
 
+const showType = (options: ToastShowOptions): string => {
+  const id = options.id ?? createId();
+  show({
+    ...options,
+    id,
+    message: options.message ?? '',
+    duration:
+      options.duration ?? (options.type === 'loading' ? Infinity : undefined),
+  });
+  return id;
+};
+
 /** Call it directly for a plain toast without an icon. */
 export const toast = Object.assign(createShow('default'), {
   success,
   error,
   warning: createShow('warning'),
   info: createShow('info'),
+  /** Shows a toast by type name, including the ones from `types` on `<Toast />`. */
+  show: showType,
   /** Shows your own component inside the toast card. */
   custom,
   /** Stays open until you dismiss it or show another toast with the same id. */

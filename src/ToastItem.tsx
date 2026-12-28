@@ -20,7 +20,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { resolveAnimationConfig } from './animations';
-import type { Palette } from './theme';
+import { isIconType, type Palette } from './theme';
 import { ToastIcon } from './ToastIcon';
 import type {
   ToastEntry,
@@ -28,6 +28,7 @@ import type {
   ToastListeners,
   ToastPosition,
   ToastProps,
+  ToastTypeConfig,
 } from './types';
 
 // Animated.View's JSX type is a deeply recursive generic that causes TS2589
@@ -71,6 +72,8 @@ interface ToastItemProps extends Pick<
   | 'animationConfig'
 > {
   toast: ToastEntry;
+  /** The app's own layout for this type. */
+  config?: ToastTypeConfig<unknown>;
   /** 0 is the front toast */
   stackIndex: number;
   isOverflowing: boolean;
@@ -89,6 +92,7 @@ interface ToastItemProps extends Pick<
 
 export const ToastItem = ({
   toast,
+  config,
   stackIndex,
   isOverflowing,
   frontHeight,
@@ -109,8 +113,15 @@ export const ToastItem = ({
   messageNumberOfLines = 3,
   animationConfig,
 }: ToastItemProps) => {
-  const { key, revision, type, title, message, action, icon, isLeaving } =
+  const { key, revision, type, title, action, icon, isLeaving, content } =
     toast;
+  const layout = typeof config === 'function' ? { render: config } : config;
+  const isCustom = content !== undefined || layout !== undefined;
+  const isUnknown = !isCustom && type !== 'default' && !isIconType(type);
+  const message =
+    toast.message || !isUnknown || !__DEV__
+      ? toast.message
+      : `Unknown toast type "${type}"`;
   const duration = toast.duration ?? defaultDuration;
   const dismissible = toast.dismissible ?? defaultDismissible;
   const { width: windowWidth } = useWindowDimensions();
@@ -253,9 +264,7 @@ export const ToastItem = ({
 
   const label =
     toast.accessibilityLabel ??
-    [type === 'default' ? null : type, title, message]
-      .filter(Boolean)
-      .join(', ');
+    [isIconType(type) ? type : null, title, message].filter(Boolean).join(', ');
 
   useEffect(() => {
     remaining.current = duration;
@@ -276,6 +285,15 @@ export const ToastItem = ({
     // the countdown restarts only when the toast is shown or updated
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision]);
+
+  useEffect(() => {
+    if (__DEV__ && isUnknown) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[react-native-toastfx] No layout for toast type "${type}". Add it to the \`types\` prop of every <Toast />, including the ones inside modals.`
+      );
+    }
+  }, [isUnknown, type]);
 
   useEffect(() => {
     if (isOverflowing) dismiss();
@@ -343,14 +361,11 @@ export const ToastItem = ({
   }));
 
   const { borderWidth = BORDER_WIDTH, borderRadius = BORDER_RADIUS } =
-    StyleSheet.flatten([toastStyle, toast.style]) ?? {};
+    StyleSheet.flatten([toastStyle, layout?.style, toast.style]) ?? {};
 
   const handleContentLayout = ({ nativeEvent }: LayoutChangeEvent): void => {
     setNaturalHeight(nativeEvent.layout.height + 2 * borderWidth);
   };
-
-  const { content } = toast;
-  const isCustom = content !== undefined;
 
   const isPressable =
     dismissible ||
@@ -360,12 +375,13 @@ export const ToastItem = ({
   return (
     <AnimatedView
       {...(isPressable && panResponder.panHandlers)}
-      testID={isCustom ? 'toast-custom' : `toast-${type}`}
+      testID={content !== undefined ? 'toast-custom' : `toast-${type}`}
       style={[
         styles.card,
         position === 'top' ? styles.cardTop : styles.cardBottom,
         { backgroundColor: palette.surface, borderColor: palette.border },
         toastStyle,
+        layout?.style,
         toast.style,
         isFront && !isLeaving ? styles.interactive : styles.inert,
         cardStyle,
@@ -383,9 +399,21 @@ export const ToastItem = ({
         >
           {isCustom ? (
             <View style={styles.custom} accessibilityLiveRegion="polite">
-              {typeof content === 'function'
-                ? content({ id: toast.id, dismiss })
-                : content}
+              {content === undefined && layout
+                ? layout.render({
+                    id: toast.id,
+                    type,
+                    title,
+                    message,
+                    action,
+                    icon,
+                    trailing: toast.trailing,
+                    props: toast.props,
+                    dismiss,
+                  })
+                : typeof content === 'function'
+                  ? content({ id: toast.id, dismiss })
+                  : content}
             </View>
           ) : (
             <>
@@ -399,7 +427,7 @@ export const ToastItem = ({
                 onAccessibilityAction={press}
                 style={[styles.body, title ? styles.bodyWithTitle : null]}
               >
-                {icon === undefined && type !== 'default' ? (
+                {icon === undefined && isIconType(type) ? (
                   <ToastIcon
                     type={type}
                     color={accentColor ?? palette.accent[type]}

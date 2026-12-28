@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from 'react';
 import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
 import type { WithSpringConfig } from 'react-native-reanimated';
+import type { CustomToastTypes } from './index';
 
 export type ToastType =
   'default' | 'success' | 'error' | 'warning' | 'info' | 'loading';
@@ -89,12 +90,70 @@ export interface CustomToastOptions extends Pick<
   accessibilityLabel?: string;
 }
 
+/** What a layout in `types` receives. */
+export interface ToastLayoutParams<Props = undefined> extends Pick<
+  ToastOptions,
+  'title' | 'action' | 'icon' | 'trailing'
+> {
+  id: string;
+  type: string;
+  /** Empty when a custom type was shown without one. */
+  message: string;
+  /** The `props` passed to `toast.show`. */
+  props: Props;
+  dismiss: () => void;
+}
+
+export type ToastLayout<Props = undefined> = (
+  params: ToastLayoutParams<Props>
+) => ReactNode;
+
+/** A layout, or an object to style its card as well. */
+export type ToastTypeConfig<Props = undefined> =
+  | ToastLayout<Props>
+  | { render: ToastLayout<Props>; style?: StyleProp<ViewStyle> };
+
+type HasNoCustomTypes = [keyof CustomToastTypes] extends [never] ? true : false;
+
+/** Layouts by type name. Built-in names replace the built-in layout. */
+export type ToastTypes = HasNoCustomTypes extends true
+  ? // without registered types there is nothing to check props against
+    { [type: string]: ToastTypeConfig<any> }
+  : { [Type in ToastType]?: ToastTypeConfig } & {
+      [Type in keyof CustomToastTypes]?: ToastTypeConfig<
+        CustomToastTypes[Type]
+      >;
+    };
+
+interface CustomTypeOptions extends Omit<ToastOptions, 'message'> {
+  message?: string;
+  /** What iOS screen readers announce. Falls back to the title and message. */
+  accessibilityLabel?: string;
+}
+
+type CustomTypeInput = HasNoCustomTypes extends true
+  ? CustomTypeOptions & { type: string; props?: any }
+  : {
+      [Type in keyof CustomToastTypes]: CustomTypeOptions & {
+        type: Type;
+      } & (undefined extends CustomToastTypes[Type]
+          ? { props?: CustomToastTypes[Type] }
+          : { props: CustomToastTypes[Type] });
+    }[keyof CustomToastTypes];
+
+/** Options for `toast.show`. */
+export type ToastShowOptions =
+  (ToastOptions & { type: ToastType }) | CustomTypeInput;
+
 export interface ToastPayload extends ToastOptions {
   /** Set for `toast.custom`, and rendered instead of the icon and text. */
   content?: CustomToastContent;
   accessibilityLabel?: string;
+  /** Passed to a layout from `types`. */
+  props?: unknown;
   id: string;
-  type: ToastType;
+  /** A built-in type, or a name from `types`. */
+  type: string;
 }
 
 /** The toast passed to the callbacks on `<Toast />`. */
@@ -148,6 +207,14 @@ export interface ToastProps extends ToastListeners {
    * `FullWindowOverlay` from react-native-screens. Ignored on other platforms.
    */
   overlay?: ComponentType<{ children: ReactNode }>;
+  /**
+   * Your own layouts, shown with `toast.show`. Built-in names replace the
+   * built-in layout.
+   *
+   * @example
+   * <Toast types={{ order: ({ props }) => <OrderToast id={props.orderId} /> }} />
+   */
+  types?: ToastTypes;
   /** Follows the device appearance by default. (default: 'system') */
   theme?: 'system' | 'light' | 'dark';
   /** Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open. (default: 4000) */
