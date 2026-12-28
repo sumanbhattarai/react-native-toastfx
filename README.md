@@ -12,6 +12,26 @@ Polished toast notifications for React Native and Expo. Promise toasts, action b
 toast.success('Profile saved');
 ```
 
+## Previews
+
+<table>
+  <tr>
+    <td align="center"><b><a href="#quick-start">Toast types</a></b><br /><img src="./assets/previews/types.gif" width="250" alt="A plain toast followed by success, info, warning and error toasts" /></td>
+    <td align="center"><b><a href="#loading-then-success-or-error">Promise</a></b><br /><img src="./assets/previews/promise.gif" width="250" alt="A loading toast that turns into a success toast" /></td>
+    <td align="center"><b><a href="#undo-button">Action button</a></b><br /><img src="./assets/previews/action.gif" width="250" alt="A toast with an Undo button" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Stacking</b><br /><img src="./assets/previews/stack.gif" width="250" alt="Three toasts stacked on top of each other" /></td>
+    <td align="center"><b><a href="#your-own-layout">Custom layout</a></b><br /><img src="./assets/previews/custom.gif" width="250" alt="A purple invitation toast with an avatar and a Join button" /></td>
+    <td align="center"><b><a href="#your-own-toast-types">Your own types</a></b><br /><img src="./assets/previews/own-type.gif" width="250" alt="A toast with a progress bar that fills up" /></td>
+  </tr>
+  <tr>
+    <td align="center"><b><a href="#stay-above-the-keyboard">Keyboard aware</a></b><br /><img src="./assets/previews/keyboard.gif" width="250" alt="A bottom toast that moves above the keyboard and back down" /></td>
+    <td align="center"><b><a href="#show-toasts-above-a-modal">Above modals</a></b><br /><img src="./assets/previews/modal.gif" width="250" alt="A toast shown on top of an open modal" /></td>
+    <td align="center"><b>Dark mode</b><br /><img src="./assets/previews/dark.gif" width="250" alt="Dark toasts on a dark screen" /></td>
+  </tr>
+</table>
+
 ## Why toastfx
 
 - **Call it from anywhere.** No hooks, context or refs. It works in API clients and stores too.
