@@ -1,6 +1,6 @@
 {
   "name": "react-native-toastfx",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "Toast notifications for React Native and Expo: promise and loading toasts, action buttons, stacking, swipe to dismiss, light and dark mode, and smooth Reanimated 4 motion. No extra native code, fully typed.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",

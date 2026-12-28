@@ -1,5 +1,21 @@
 # Changelog
 
+## [2.1.0](https://github.com/sumanbhattarai/react-native-toastfx/compare/v2.0.1...v2.1.0) (2026-12-28)
+
+### Features
+
+* **toast:** add reusable custom toast types ([#19](https://github.com/sumanbhattarai/react-native-toastfx/issues/19)) ([8fac563](https://github.com/sumanbhattarai/react-native-toastfx/commit/8fac5632d3e3cc7d725f4a972e7b84a1944e96c8))
+* **toast:** choose timing or spring for enter and exit ([#23](https://github.com/sumanbhattarai/react-native-toastfx/issues/23)) ([76366b9](https://github.com/sumanbhattarai/react-native-toastfx/commit/76366b9dc635c7c2c32f99f730a51e8016b8263a))
+* **toast:** configure or turn off keyboard avoidance ([#20](https://github.com/sumanbhattarai/react-native-toastfx/issues/20)) ([4d240f6](https://github.com/sumanbhattarai/react-native-toastfx/commit/4d240f6d7df60434aa8ceb6135db1e696550919d))
+* **toast:** control line limits and add trailing content ([#22](https://github.com/sumanbhattarai/react-native-toastfx/issues/22)) ([fe454e7](https://github.com/sumanbhattarai/react-native-toastfx/commit/fe454e7211a4b0fe5fe4c1efafdf5c42e299fc82))
+* **toast:** override more options for a single toast ([#18](https://github.com/sumanbhattarai/react-native-toastfx/issues/18)) ([0568186](https://github.com/sumanbhattarai/react-native-toastfx/commit/0568186ceab2a7e943398befbdf624004a1f7a46))
+* **toast:** set default duration and callbacks on Toast ([#17](https://github.com/sumanbhattarai/react-native-toastfx/issues/17)) ([b6678b6](https://github.com/sumanbhattarai/react-native-toastfx/commit/b6678b624b430264a8a9f806ec0bdaeaccc47021))
+* **toast:** set the offset for a single toast ([#21](https://github.com/sumanbhattarai/react-native-toastfx/issues/21)) ([01c6a3a](https://github.com/sumanbhattarai/react-native-toastfx/commit/01c6a3ab731503d678db6ab86a1fdb8c0f9c8801))
+
+### Bug Fixes
+
+* **toast:** keep bottom toasts above the opening keyboard on iOS ([#36](https://github.com/sumanbhattarai/react-native-toastfx/issues/36)) ([c868056](https://github.com/sumanbhattarai/react-native-toastfx/commit/c86805695c3c661d0da56b4b95df9132fb665fe3))
+
 ## [2.0.1](https://github.com/sumanbhattarai/react-native-toastfx/compare/v2.0.0...v2.0.1) (2026-12-28)
 
 ## [2.0.0](https://github.com/sumanbhattarai/react-native-toastfx/compare/v1.1.0...v2.0.0) (2026-12-26)
