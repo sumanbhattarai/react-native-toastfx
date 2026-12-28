@@ -16,6 +16,7 @@ export type {
   ToastAction,
   ToastAnimationConfig,
   ToastIconType,
+  ToastInfo,
   ToastInput,
   ToastOptions,
   ToastPosition,

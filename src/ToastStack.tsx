@@ -19,7 +19,12 @@ import Animated, {
 } from 'react-native-reanimated';
 import type { Palette } from './theme';
 import { ToastItem } from './ToastItem';
-import type { ToastEntry, ToastPosition, ToastProps } from './types';
+import type {
+  ToastEntry,
+  ToastListeners,
+  ToastPosition,
+  ToastProps,
+} from './types';
 
 const KEYBOARD_GAP = 12;
 const KEYBOARD_DURATION = 250;
@@ -37,6 +42,8 @@ interface ToastStackProps extends Pick<
   offset: number;
   maxToasts: number;
   dismissible: boolean;
+  duration: number;
+  listeners: ToastListeners;
   palette: Palette;
   onDismiss: (key: number) => void;
   onRemove: (key: number) => void;

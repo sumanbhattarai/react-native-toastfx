@@ -22,7 +22,7 @@ export interface ToastOptions {
   /** Shown above the message. Leave it out for a single-line toast. */
   title?: string;
   message: string;
-  /** Auto-dismiss time in ms. Use `Infinity` to keep it open. (default: 4000, loading: Infinity) */
+  /** Auto-dismiss time in ms. Use `Infinity` to keep it open. (default: from `<Toast />`, loading: Infinity) */
   duration?: number;
   /** Button on the right, for example "Undo". */
   action?: ToastAction;
@@ -32,6 +32,8 @@ export interface ToastOptions {
   position?: ToastPosition;
   /** Style for this card, on top of `toastStyle`. */
   style?: StyleProp<ViewStyle>;
+  /** Runs when the toast appears, and again when it is updated with new options. */
+  onShow?: () => void;
   /** Runs when the toast is tapped, before it is dismissed. */
   onPress?: () => void;
   /** Runs once when the toast starts to leave, whatever the reason. */
@@ -57,7 +59,7 @@ export type CustomToastContent =
 
 export interface CustomToastOptions extends Pick<
   ToastOptions,
-  'id' | 'duration' | 'position' | 'style' | 'onPress' | 'onDismiss'
+  'id' | 'duration' | 'position' | 'style' | 'onShow' | 'onPress' | 'onDismiss'
 > {
   /** What iOS screen readers announce, since custom content has no message. */
   accessibilityLabel?: string;
@@ -69,7 +71,18 @@ export interface ToastPayload extends ToastOptions {
   accessibilityLabel?: string;
   id: string;
   type: ToastType;
-  duration: number;
+}
+
+/** The toast passed to the callbacks on `<Toast />`. */
+export type ToastInfo = Pick<ToastPayload, 'id' | 'type' | 'title' | 'message'>;
+
+export interface ToastListeners {
+  /** Runs when any toast appears or is updated, after the toast's own `onShow`. */
+  onShow?: (toast: ToastInfo) => void;
+  /** Runs when any toast is tapped, after the toast's own `onPress`. */
+  onPress?: (toast: ToastInfo) => void;
+  /** Runs when any toast starts to leave, after the toast's own `onDismiss`. */
+  onDismiss?: (toast: ToastInfo) => void;
 }
 
 export interface ToastEntry extends ToastPayload {
@@ -91,7 +104,7 @@ export interface ToastAnimationConfig {
   fadeOutDuration?: number;
 }
 
-export interface ToastProps {
+export interface ToastProps extends ToastListeners {
   /** (default: 'top') */
   position?: ToastPosition;
   /**
@@ -109,6 +122,8 @@ export interface ToastProps {
   overlay?: ComponentType<{ children: ReactNode }>;
   /** Follows the device appearance by default. (default: 'system') */
   theme?: 'system' | 'light' | 'dark';
+  /** Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open. (default: 4000) */
+  duration?: number;
   /** Toasts kept in the stack. The oldest leaves when there are more. (default: 3) */
   maxToasts?: number;
   /** Dismiss the front toast by tapping it, or swiping it sideways or to the edge. (default: true) */

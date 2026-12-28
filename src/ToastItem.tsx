@@ -22,7 +22,13 @@ import Animated, {
 import { resolveAnimationConfig } from './animations';
 import type { Palette } from './theme';
 import { ToastIcon } from './ToastIcon';
-import type { ToastEntry, ToastPosition, ToastProps } from './types';
+import type {
+  ToastEntry,
+  ToastInfo,
+  ToastListeners,
+  ToastPosition,
+  ToastProps,
+} from './types';
 
 // Animated.View's JSX type is a deeply recursive generic that causes TS2589
 // under strict mode when combined with useAnimatedStyle return types.
@@ -47,6 +53,13 @@ const SIDE_SWIPE_DISTANCE = 80;
 const SWIPE_VELOCITY = 0.5;
 const RESISTANCE = 0.2;
 
+const getInfo = ({ id, type, title, message }: ToastEntry): ToastInfo => ({
+  id,
+  type,
+  title,
+  message,
+});
+
 interface ToastItemProps extends Pick<
   ToastProps,
   'toastStyle' | 'titleStyle' | 'messageStyle' | 'animationConfig'
@@ -60,6 +73,9 @@ interface ToastItemProps extends Pick<
   palette: Palette;
   accentColor?: string;
   dismissible: boolean;
+  /** Used when the toast has no duration of its own. */
+  duration: number;
+  listeners: ToastListeners;
   onFrontLayout: (height: number) => void;
   onDismiss: (key: number) => void;
   onRemove: (key: number) => void;
@@ -74,6 +90,8 @@ export const ToastItem = ({
   palette,
   accentColor,
   dismissible,
+  duration: defaultDuration,
+  listeners,
   onFrontLayout,
   onDismiss,
   onRemove,
@@ -84,6 +102,7 @@ export const ToastItem = ({
 }: ToastItemProps) => {
   const { key, revision, type, title, message, action, icon, isLeaving } =
     toast;
+  const duration = toast.duration ?? defaultDuration;
   const { width: windowWidth } = useWindowDimensions();
   const isFront = stackIndex === 0;
   // points away from the screen edge the toasts are attached to
@@ -100,17 +119,18 @@ export const ToastItem = ({
 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const startedAt = useRef(0);
-  const remaining = useRef(toast.duration);
+  const remaining = useRef(duration);
   const swipeAxis = useRef<'x' | 'y' | null>(null);
   // -1 or 1 when the toast was swiped off to that side
   const exitSide = useRef(0);
   const isHeld = useRef(false);
   const isDismissed = useRef(false);
+  const shownRevision = useRef<number>(undefined);
 
   // the gesture handlers below are created once and read current props from here
-  const latest = useRef({ toast, dismissible, inward });
+  const latest = useRef({ toast, dismissible, inward, listeners });
   useEffect(() => {
-    latest.current = { toast, dismissible, inward };
+    latest.current = { toast, dismissible, inward, listeners };
   });
 
   const dismiss = (): void => {
@@ -122,7 +142,9 @@ export const ToastItem = ({
 
   const press = (): void => {
     if (isDismissed.current) return;
-    latest.current.toast.onPress?.();
+    const { toast: current, listeners: shared } = latest.current;
+    current.onPress?.();
+    shared.onPress?.(getInfo(current));
     dismiss();
   };
 
@@ -224,12 +246,18 @@ export const ToastItem = ({
       .join(', ');
 
   useEffect(() => {
-    remaining.current = toast.duration;
+    remaining.current = duration;
     startedAt.current = Date.now();
     if (!isHeld.current) startCountdown();
     // accessibilityLiveRegion covers Android and web but does nothing on iOS
     if (Platform.OS === 'ios' && label) {
       AccessibilityInfo.announceForAccessibility(label);
+    }
+    // StrictMode runs this effect twice on mount
+    if (shownRevision.current !== revision) {
+      shownRevision.current = revision;
+      toast.onShow?.();
+      listeners.onShow?.(getInfo(toast));
     }
 
     return () => clearTimeout(timer.current);
@@ -265,6 +293,7 @@ export const ToastItem = ({
     isDismissed.current = true;
     clearTimeout(timer.current);
     toast.onDismiss?.();
+    listeners.onDismiss?.(getInfo(toast));
 
     const timing = {
       duration: animation.fadeOutDuration,
@@ -311,7 +340,10 @@ export const ToastItem = ({
   const { content } = toast;
   const isCustom = content !== undefined;
 
-  const isPressable = dismissible || toast.onPress !== undefined;
+  const isPressable =
+    dismissible ||
+    toast.onPress !== undefined ||
+    listeners.onPress !== undefined;
 
   return (
     <AnimatedView
