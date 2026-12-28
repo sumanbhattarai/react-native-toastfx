@@ -64,7 +64,7 @@
     "registry": "https://registry.npmjs.org/"
   },
   "devDependencies": {
-    "@babel/core": "^7.25.2",
+    "@babel/core": "^8.1.9",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/compat": "^2.1.1",
     "@eslint/eslintrc": "^3.3.7",
