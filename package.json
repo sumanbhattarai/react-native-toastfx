@@ -24,7 +24,7 @@
     "clean": "del-cli lib",
     "prepare": "bob build && husky",
     "typecheck": "tsc",
-    "lint": "eslint \"**/*.{js,ts,tsx}\"",
+    "lint": "eslint \"**/*.{js,ts,tsx}\" --max-warnings 0",
     "lint:fix": "eslint \"**/*.{js,ts,tsx}\" --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
