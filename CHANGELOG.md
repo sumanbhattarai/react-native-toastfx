@@ -1,5 +1,7 @@
 # Changelog
 
+## [2.0.1](https://github.com/sumanbhattarai/react-native-toastfx/compare/v2.0.0...v2.0.1) (2026-12-28)
+
 ## [2.0.0](https://github.com/sumanbhattarai/react-native-toastfx/compare/v1.1.0...v2.0.0) (2026-12-26)
 
 Redesigned toasts, a new `toast` API, and support for Reanimated 4. See [Migrating from v1](https://github.com/sumanbhattarai/react-native-toastfx/blob/v2.0.0/README.md#migrating-from-v1).
