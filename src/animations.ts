@@ -34,10 +34,12 @@ export const TOAST_ANIMATION_PRESETS = {
 
 // a plain spread would let explicit `undefined` values wipe out the defaults
 export const resolveAnimationConfig = (
-  config: ToastAnimationConfig = {}
+  ...configs: (ToastAnimationConfig | undefined)[]
 ): Required<ToastAnimationConfig> => ({
   ...DEFAULT_ANIMATION_CONFIG,
   ...Object.fromEntries(
-    Object.entries(config).filter(([, value]) => value !== undefined)
+    configs
+      .flatMap((config) => Object.entries(config ?? {}))
+      .filter(([, value]) => value !== undefined)
   ),
 });

@@ -90,6 +90,16 @@ export default function App() {
         }
       />
       <Button
+        title="Can't be swiped away"
+        onPress={() =>
+          toast.warning({
+            message: 'Closes by itself in 4 seconds',
+            dismissible: false,
+            messageStyle: styles.strong,
+          })
+        }
+      />
+      <Button
         title="Plain at bottom"
         onPress={() => toast({ message: 'Link copied', position: 'bottom' })}
       />
@@ -180,6 +190,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 999,
     backgroundColor: '#ffffff',
+  },
+  strong: {
+    fontWeight: '700',
   },
   replyText: {
     color: '#4f46e5',

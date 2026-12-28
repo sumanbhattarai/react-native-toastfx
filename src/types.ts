@@ -32,6 +32,14 @@ export interface ToastOptions {
   position?: ToastPosition;
   /** Style for this card, on top of `toastStyle`. */
   style?: StyleProp<ViewStyle>;
+  /** Overrides `dismissible` of `<Toast />` for this toast. */
+  dismissible?: boolean;
+  /** Style for the title, on top of `titleStyle` of `<Toast />`. */
+  titleStyle?: StyleProp<TextStyle>;
+  /** Style for the message, on top of `messageStyle` of `<Toast />`. */
+  messageStyle?: StyleProp<TextStyle>;
+  /** Overrides keys of `animationConfig` of `<Toast />`. Updating a visible toast doesn't change it. */
+  animationConfig?: ToastAnimationConfig;
   /** Runs when the toast appears, and again when it is updated with new options. */
   onShow?: () => void;
   /** Runs when the toast is tapped, before it is dismissed. */
@@ -59,7 +67,15 @@ export type CustomToastContent =
 
 export interface CustomToastOptions extends Pick<
   ToastOptions,
-  'id' | 'duration' | 'position' | 'style' | 'onShow' | 'onPress' | 'onDismiss'
+  | 'id'
+  | 'duration'
+  | 'position'
+  | 'style'
+  | 'dismissible'
+  | 'animationConfig'
+  | 'onShow'
+  | 'onPress'
+  | 'onDismiss'
 > {
   /** What iOS screen readers announce, since custom content has no message. */
   accessibilityLabel?: string;

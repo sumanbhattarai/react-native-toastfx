@@ -588,3 +588,69 @@ it('runs onShow again when a toast is updated', async () => {
     'success',
   ]);
 });
+
+it('overrides dismissible for a single toast', async () => {
+  await render(<Toast />);
+  await show(() => {
+    toast({ message: 'Hello', dismissible: false });
+  });
+  await grab();
+  await dragTo(-50);
+  await letGo();
+  await advance(400);
+  expect(screen.getByText('Hello')).toBeTruthy();
+});
+
+it('allows dismissing a single toast when <Toast /> does not', async () => {
+  await render(<Toast dismissible={false} />);
+  await show(() => {
+    toast({ message: 'Hello', dismissible: true });
+  });
+  await grab();
+  await letGo();
+  await advance(400);
+  expect(screen.queryByText('Hello')).toBeNull();
+});
+
+it('applies text styles of a toast on top of the shared ones', async () => {
+  await render(
+    <Toast titleStyle={{ color: 'red' }} messageStyle={{ fontSize: 20 }} />
+  );
+  await show(() => {
+    toast({
+      title: 'Title',
+      message: 'Hello',
+      titleStyle: { fontSize: 30 },
+      messageStyle: { fontSize: 40 },
+    });
+  });
+
+  expect(
+    StyleSheet.flatten(screen.getByText('Title').props.style)
+  ).toMatchObject({ color: 'red', fontSize: 30 });
+  expect(
+    StyleSheet.flatten(screen.getByText('Hello').props.style)
+  ).toMatchObject({ fontSize: 40 });
+});
+
+it('merges the animation of a toast over the shared one', async () => {
+  expect(
+    resolveAnimationConfig(
+      { fadeInDuration: 80, fadeOutDuration: 90 },
+      { fadeInDuration: undefined, fadeOutDuration: 1000 }
+    )
+  ).toMatchObject({ fadeInDuration: 80, fadeOutDuration: 1000 });
+
+  await render(<Toast />);
+  await show(() => {
+    toast({
+      message: 'Hello',
+      duration: 1000,
+      animationConfig: { fadeOutDuration: 1000 },
+    });
+  });
+  await advance(1900);
+  expect(screen.getByText('Hello')).toBeTruthy();
+  await advance(200);
+  expect(screen.queryByText('Hello')).toBeNull();
+});

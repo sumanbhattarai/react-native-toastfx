@@ -128,6 +128,8 @@ toast.error({ id: 'offline', message: 'You are offline' });
 toast.warning({ message: 'Update required', duration: Infinity });
 ```
 
+Add `dismissible: false` so a tap or swipe can't close it either. Close it with `toast.dismiss(id)`.
+
 ### Open a screen on tap
 
 ```tsx
@@ -228,23 +230,27 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `ToastOptions`
 
-| Option      | Type                                     | Default                               | Description                                               |
-| ----------- | ---------------------------------------- | ------------------------------------- | --------------------------------------------------------- |
-| `message`   | `string`                                 | required                              | The text, up to 3 lines                                   |
-| `title`     | `string`                                 | —                                     | Shown above the message                                   |
-| `duration`  | `number`                                 | from `<Toast />`, loading: `Infinity` | Auto-dismiss time in ms                                   |
-| `action`    | `{ label: string; onPress: () => void }` | —                                     | Button on the right. Dismisses the toast after it runs    |
-| `icon`      | `ReactNode`                              | by type                               | Replaces the icon. `null` removes it                      |
-| `id`        | `string`                                 | generated                             | Reuse an id to update a visible toast                     |
-| `position`  | `'top' \| 'bottom'`                      | from `<Toast />`                      | Where this toast appears                                  |
-| `style`     | `ViewStyle`                              | —                                     | Style for this card, on top of `toastStyle`               |
-| `onShow`    | `() => void`                             | —                                     | Runs when the toast appears, and again when it is updated |
-| `onPress`   | `() => void`                             | —                                     | Runs on tap, before the toast is dismissed                |
-| `onDismiss` | `() => void`                             | —                                     | Runs once when the toast starts to leave, for any reason  |
+| Option            | Type                                     | Default                               | Description                                                |
+| ----------------- | ---------------------------------------- | ------------------------------------- | ---------------------------------------------------------- |
+| `message`         | `string`                                 | required                              | The text, up to 3 lines                                    |
+| `title`           | `string`                                 | —                                     | Shown above the message                                    |
+| `duration`        | `number`                                 | from `<Toast />`, loading: `Infinity` | Auto-dismiss time in ms                                    |
+| `action`          | `{ label: string; onPress: () => void }` | —                                     | Button on the right. Dismisses the toast after it runs     |
+| `icon`            | `ReactNode`                              | by type                               | Replaces the icon. `null` removes it                       |
+| `id`              | `string`                                 | generated                             | Reuse an id to update a visible toast                      |
+| `position`        | `'top' \| 'bottom'`                      | from `<Toast />`                      | Where this toast appears                                   |
+| `style`           | `ViewStyle`                              | —                                     | Style for this card, on top of `toastStyle`                |
+| `titleStyle`      | `TextStyle`                              | —                                     | Style for the title, on top of `titleStyle` of `<Toast />` |
+| `messageStyle`    | `TextStyle`                              | —                                     | Same, for the message                                      |
+| `dismissible`     | `boolean`                                | from `<Toast />`                      | Whether a tap or swipe dismisses this toast                |
+| `animationConfig` | [`ToastAnimationConfig`](#animation)     | from `<Toast />`                      | Overrides single keys for this toast                       |
+| `onShow`          | `() => void`                             | —                                     | Runs when the toast appears, and again when it is updated  |
+| `onPress`         | `() => void`                             | —                                     | Runs on tap, before the toast is dismissed                 |
+| `onDismiss`       | `() => void`                             | —                                     | Runs once when the toast starts to leave, for any reason   |
 
 #### Custom toast options
 
-`toast.custom` takes `id`, `duration`, `position`, `style`, `onShow`, `onPress` and `onDismiss` from above, plus `accessibilityLabel`: the text VoiceOver announces on iOS.
+`toast.custom` takes `id`, `duration`, `position`, `style`, `dismissible`, `animationConfig`, `onShow`, `onPress` and `onDismiss` from above, plus `accessibilityLabel`: the text VoiceOver announces on iOS.
 
 ### `<Toast />`
 
