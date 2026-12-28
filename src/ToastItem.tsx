@@ -89,7 +89,7 @@ export const ToastItem = ({
   position,
   palette,
   accentColor,
-  dismissible,
+  dismissible: defaultDismissible,
   duration: defaultDuration,
   listeners,
   onFrontLayout,
@@ -103,12 +103,15 @@ export const ToastItem = ({
   const { key, revision, type, title, message, action, icon, isLeaving } =
     toast;
   const duration = toast.duration ?? defaultDuration;
+  const dismissible = toast.dismissible ?? defaultDismissible;
   const { width: windowWidth } = useWindowDimensions();
   const isFront = stackIndex === 0;
   // points away from the screen edge the toasts are attached to
   const inward = position === 'top' ? 1 : -1;
   // fixed at mount: an inline animationConfig is a new object on every render
-  const [animation] = useState(() => resolveAnimationConfig(animationConfig));
+  const [animation] = useState(() =>
+    resolveAnimationConfig(animationConfig, toast.animationConfig)
+  );
 
   const translateY = useSharedValue(-ENTRY_DISTANCE * inward);
   const translateX = useSharedValue(0);
@@ -397,6 +400,7 @@ export const ToastItem = ({
                         styles.title,
                         { color: palette.primaryText },
                         titleStyle,
+                        toast.titleStyle,
                       ]}
                       numberOfLines={1}
                     >
@@ -412,6 +416,7 @@ export const ToastItem = ({
                           : palette.primaryText,
                       },
                       messageStyle,
+                      toast.messageStyle,
                     ]}
                     numberOfLines={3}
                   >
