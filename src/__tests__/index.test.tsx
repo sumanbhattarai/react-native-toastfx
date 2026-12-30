@@ -921,6 +921,103 @@ describe('when the app goes to the background', () => {
   });
 });
 
+describe('with a screen reader', () => {
+  const setScreenReader = (isOn: boolean) =>
+    jest
+      .spyOn(AccessibilityInfo, 'isScreenReaderEnabled')
+      .mockResolvedValue(isOn);
+
+  const showUndo = () =>
+    show(() =>
+      toast.info({
+        message: 'Hello',
+        action: { label: 'Undo', onPress: () => {} },
+      })
+    );
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('keeps a toast with an action open until it is used', async () => {
+    setScreenReader(true);
+    await render(<Toast />);
+    await showUndo();
+    await advance(20000);
+    expect(screen.getByText('Hello')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Undo'));
+    await advance(400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('still closes toasts without an action', async () => {
+    setScreenReader(true);
+    await render(<Toast />);
+    await show(() => toast('Hello'));
+    await advance(4400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('closes a toast with an action when it is off', async () => {
+    setScreenReader(false);
+    await render(<Toast />);
+    await showUndo();
+    await advance(4400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('ignores the answer on web, where it is always on', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    setScreenReader(true);
+    await render(<Toast />);
+    await showUndo();
+    await advance(4400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('follows the time to take action setting on Android', async () => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest
+      .spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis')
+      .mockResolvedValue(10000);
+    await render(<Toast />);
+    await show(() => toast('Hello'));
+    await advance(9000);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    await advance(1400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('dismisses without running onPress', async () => {
+    const onPress = jest.fn();
+    await render(<Toast dismissLabel="Cerrar" />);
+    await show(() => toast({ message: 'Hello', onPress }));
+    const card = screen.getByLabelText('Hello');
+    expect(card.props.accessibilityActions).toContainEqual({
+      name: 'dismiss',
+      label: 'Cerrar',
+    });
+    await fireEvent(card, 'accessibilityAction', {
+      nativeEvent: { actionName: 'dismiss' },
+    });
+    await advance(400);
+    expect(screen.queryByText('Hello')).toBeNull();
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('offers no way to dismiss when dismissible is false', async () => {
+    await render(<Toast dismissible={false} />);
+    await show(() => toast('Hello'));
+    expect(screen.getByLabelText('Hello').props.accessibilityActions).toEqual(
+      []
+    );
+    expect(
+      screen.getByTestId('toast-default').props.onAccessibilityEscape
+    ).toBeUndefined();
+  });
+});
+
 describe('custom types', () => {
   it('shows a registered type with its props', async () => {
     const types: ToastTypes = {

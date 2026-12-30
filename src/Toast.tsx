@@ -4,6 +4,7 @@ import { registerHost, type ToastEvent } from './store';
 import { PALETTES } from './theme';
 import { ToastStack } from './ToastStack';
 import type { ToastEntry, ToastPosition, ToastProps } from './types';
+import { useScreenReader } from './useScreenReader';
 
 const DEFAULT_DURATION = 4000;
 
@@ -31,6 +32,7 @@ const Toast = ({
   const [toasts, setToasts] = useState<ToastEntry[]>([]);
   const lastKey = useRef(0);
 
+  const isScreenReaderOn = useScreenReader();
   const systemScheme = useColorScheme();
   const scheme = theme === 'system' ? systemScheme : theme;
   const palette = scheme === 'dark' ? PALETTES.dark : PALETTES.light;
@@ -126,6 +128,7 @@ const Toast = ({
         duration={duration}
         listeners={{ onShow, onPress, onDismiss }}
         palette={palette}
+        isScreenReaderOn={isScreenReaderOn}
         onDismiss={dismissToast}
         onRemove={removeToast}
       />

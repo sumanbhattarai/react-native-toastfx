@@ -9,6 +9,7 @@ import {
   Text,
   useWindowDimensions,
   View,
+  type AccessibilityActionEvent,
   type LayoutChangeEvent,
 } from 'react-native';
 import Animated, {
@@ -71,6 +72,7 @@ interface ToastItemProps extends Pick<
   | 'titleNumberOfLines'
   | 'messageNumberOfLines'
   | 'animationConfig'
+  | 'dismissLabel'
 > {
   toast: ToastEntry;
   /** The app's own layout for this type. */
@@ -81,6 +83,7 @@ interface ToastItemProps extends Pick<
   frontHeight?: number;
   position: ToastPosition;
   palette: Palette;
+  isScreenReaderOn: boolean;
   accentColor?: string;
   dismissible: boolean;
   /** Used when the toast has no duration of its own. */
@@ -99,6 +102,7 @@ export const ToastItem = ({
   frontHeight,
   position,
   palette,
+  isScreenReaderOn,
   accentColor,
   dismissible: defaultDismissible,
   duration: defaultDuration,
@@ -113,6 +117,7 @@ export const ToastItem = ({
   titleNumberOfLines = 1,
   messageNumberOfLines = 3,
   animationConfig,
+  dismissLabel = 'Dismiss',
 }: ToastItemProps) => {
   const { key, revision, type, title, action, icon, isLeaving, content } =
     toast;
@@ -153,10 +158,19 @@ export const ToastItem = ({
   const isDismissed = useRef(false);
   const shownRevision = useRef<number>(undefined);
 
+  // reaching a button with a screen reader can take longer than any duration
+  const waitsForAction = isScreenReaderOn && action !== undefined;
+
   // the gesture handlers below are created once and read current props from here
-  const latest = useRef({ toast, dismissible, inward, listeners });
+  const latest = useRef({
+    toast,
+    dismissible,
+    inward,
+    listeners,
+    waitsForAction,
+  });
   useEffect(() => {
-    latest.current = { toast, dismissible, inward, listeners };
+    latest.current = { toast, dismissible, inward, listeners, waitsForAction };
   });
 
   const dismiss = (): void => {
@@ -182,7 +196,14 @@ export const ToastItem = ({
 
   const startCountdown = (): void => {
     clearTimeout(timer.current);
-    if (isDismissed.current || isHeld.current || isInBackground.current) return;
+    if (
+      isDismissed.current ||
+      isHeld.current ||
+      isInBackground.current ||
+      latest.current.waitsForAction
+    ) {
+      return;
+    }
     // setTimeout treats Infinity as 0
     if (!Number.isFinite(remaining.current)) return;
     startedAt.current = Date.now();
@@ -276,6 +297,20 @@ export const ToastItem = ({
     remaining.current = duration;
     startedAt.current = undefined;
     startCountdown();
+
+    let isCurrent = true;
+    // Android's "time to take action" setting
+    if (Platform.OS === 'android' && Number.isFinite(duration)) {
+      AccessibilityInfo.getRecommendedTimeoutMillis(duration).then(
+        (recommended) => {
+          if (!isCurrent || recommended <= duration) return;
+          pauseCountdown();
+          remaining.current += recommended - duration;
+          startCountdown();
+        }
+      );
+    }
+
     // accessibilityLiveRegion covers Android and web but does nothing on iOS
     if (Platform.OS === 'ios' && label) {
       AccessibilityInfo.announceForAccessibility(label);
@@ -287,10 +322,19 @@ export const ToastItem = ({
       listeners.onShow?.(getInfo(toast));
     }
 
-    return () => clearTimeout(timer.current);
+    return () => {
+      isCurrent = false;
+      clearTimeout(timer.current);
+    };
     // the countdown restarts only when the toast is shown or updated
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision]);
+
+  useEffect(() => {
+    pauseCountdown();
+    startCountdown();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [waitsForAction]);
 
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
@@ -392,8 +436,16 @@ export const ToastItem = ({
     toast.onPress !== undefined ||
     listeners.onPress !== undefined;
 
+  const handleAccessibilityAction = ({
+    nativeEvent,
+  }: AccessibilityActionEvent): void => {
+    if (nativeEvent.actionName === 'dismiss') dismiss();
+    else press();
+  };
+
   return (
     <AnimatedView
+      onAccessibilityEscape={dismissible ? dismiss : undefined}
       {...(isPressable && panResponder.panHandlers)}
       testID={content !== undefined ? 'toast-custom' : `toast-${type}`}
       style={[
@@ -443,8 +495,13 @@ export const ToastItem = ({
                 accessibilityRole="alert"
                 accessibilityLiveRegion="polite"
                 accessibilityLabel={label}
-                accessibilityActions={isPressable ? ACTIVATE : undefined}
-                onAccessibilityAction={press}
+                accessibilityActions={[
+                  ...(isPressable ? [{ name: 'activate' }] : []),
+                  ...(dismissible
+                    ? [{ name: 'dismiss', label: dismissLabel }]
+                    : []),
+                ]}
+                onAccessibilityAction={handleAccessibilityAction}
                 style={[styles.body, title ? styles.bodyWithTitle : null]}
               >
                 {icon === undefined && isIconType(type) ? (
@@ -519,8 +576,6 @@ export const ToastItem = ({
     </AnimatedView>
   );
 };
-
-const ACTIVATE = [{ name: 'activate' }];
 
 const styles = StyleSheet.create({
   card: {
