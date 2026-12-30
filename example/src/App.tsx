@@ -2,6 +2,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
 import {
   Button,
+  Linking,
   Modal,
   Platform,
   Pressable,
@@ -93,6 +94,25 @@ export default function App() {
 
   return (
     <View style={[styles.container, isDark && styles.dark]}>
+      <View style={styles.header}>
+        <Text style={[styles.heading, isDark && styles.light]}>
+          react-native-toastfx
+        </Text>
+        <Text style={[styles.tagline, isDark && styles.light]}>
+          Toast notifications for React Native and Expo
+        </Text>
+        <Text
+          accessibilityRole="link"
+          style={styles.link}
+          onPress={() =>
+            Linking.openURL(
+              'https://github.com/sumanbhattarai/react-native-toastfx'
+            )
+          }
+        >
+          Install and docs on GitHub
+        </Text>
+      </View>
       <Button title="Success" onPress={() => toast.success('Profile saved')} />
       <Button
         title="Error"
@@ -214,6 +234,28 @@ export default function App() {
 }
 
 const styles = StyleSheet.create({
+  header: {
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 8,
+  },
+  heading: {
+    fontSize: 22,
+    fontWeight: '700',
+    color: '#0f172a',
+  },
+  tagline: {
+    fontSize: 14,
+    color: '#475569',
+  },
+  light: {
+    color: '#f8fafc',
+  },
+  link: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#3b82f6',
+  },
   container: {
     flex: 1,
     alignItems: 'center',
