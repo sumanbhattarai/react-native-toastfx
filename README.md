@@ -86,6 +86,8 @@ export default function App() {
 }
 ```
 
+Using React Navigation or Expo Router? Import from `react-native-toastfx/navigation` instead, and toasts follow the safe area and show above iOS modals. See the [navigation guide](./docs/navigation.md).
+
 Show toasts from anywhere:
 
 ```tsx
@@ -249,7 +251,7 @@ A React Native `Modal` covers everything behind it. Mount another `<Toast />` in
 </Modal>
 ```
 
-On iOS, one `<Toast />` can cover every modal and native sheet instead. If your app has [`react-native-screens`](https://github.com/software-mansion/react-native-screens), which React Navigation and Expo Router use, pass its overlay:
+On iOS, one `<Toast />` can cover every modal and native sheet instead. `react-native-toastfx/navigation` does this for you. With the main import, pass the overlay from [`react-native-screens`](https://github.com/software-mansion/react-native-screens):
 
 ```tsx
 import { FullWindowOverlay } from 'react-native-screens';
@@ -312,7 +314,7 @@ If `<Toast />` is inside a view that already moves for the keyboard, such as `Ke
 
 ### Follow the safe area
 
-The default offsets suit most phones. To match the notch or home indicator exactly:
+The default offsets suit most phones. `react-native-toastfx/navigation` matches the notch and home indicator exactly. With the main import, pass the insets yourself:
 
 ```tsx
 const insets = useSafeAreaInsets(); // react-native-safe-area-context
