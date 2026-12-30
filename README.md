@@ -457,6 +457,7 @@ The rest of the object goes to `withSpring` or `withTiming`. The fade-out takes 
 
 - [Using toasts with React Navigation and Expo Router](./docs/navigation.md)
 - [Testing with Jest](./docs/testing.md)
+- [Upgrading from v1, or switching from another library](./docs/migrating.md)
 
 ## Requirements
 
@@ -473,17 +474,6 @@ Reanimated 4 needs the New Architecture. Each release supports specific React Na
 - **Nothing appears.** Check that `<Toast />` is mounted, and that it is the last child of a full-screen view.
 - **It appears behind a modal.** Mount a `<Toast />` inside the modal, or use `overlay` on iOS. See [above a modal](#show-toasts-above-a-modal).
 - **Worklets or Babel errors.** Make sure `react-native-worklets/plugin` is last, then clear the cache with `npx expo start --clear` or `npx react-native start --reset-cache`.
-
-## Migrating from v1
-
-Existing `showSuccess`, `showError` and `showWarning` calls keep working. What changes:
-
-- **Requirements.** Reanimated 4, `react-native-worklets` and the New Architecture. Reanimated 3 is no longer supported.
-- **`eventemitter3`** is no longer needed. Remove it if nothing else uses it.
-- **Look.** Toasts follow light and dark mode. v1 was always dark: use `theme="dark"` to keep that.
-- **Titles.** A toast without a `title` shows only its message, not "Success", "Error" or "Warning".
-- **Gestures.** Toasts can be tapped or swiped away. Use `dismissible={false}` to turn that off.
-- **Animation.** `exitSpring`, `scaleSpring`, `iconSpring` and `stackShiftDuration` are gone, along with the progress bar and icon animation. Presets keep their names but are retuned.
 
 ## Contributing
 
