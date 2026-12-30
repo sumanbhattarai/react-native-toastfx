@@ -1,12 +1,21 @@
 # Using toasts with navigation
 
-Mount `<Toast />` once, after your navigator. It then stays on screen while screens change, and you can call `toast` from anywhere.
+Import from `react-native-toastfx/navigation`, and mount `<Toast />` once, after your navigator. It then stays on screen while screens change, and you can call `toast` from anywhere.
+
+It is the same `<Toast />`, set up for these libraries:
+
+- Toasts keep clear of the notch, status bar and home indicator.
+- On iOS, they show above modals and sheets.
+
+Your own `offset` and `overlay` still win. Use `overlay={null}` to turn the overlay off.
+
+It needs `react-native-screens` and `react-native-safe-area-context`, which React Navigation and Expo Router already use. In an app without them, import from `react-native-toastfx`.
 
 ## React Navigation
 
 ```tsx
 import { NavigationContainer } from '@react-navigation/native';
-import Toast from 'react-native-toastfx';
+import Toast from 'react-native-toastfx/navigation';
 
 export default function App() {
   return (
@@ -26,7 +35,7 @@ Put it in the root layout, `app/_layout.tsx`:
 
 ```tsx
 import { Stack } from 'expo-router';
-import Toast from 'react-native-toastfx';
+import Toast from 'react-native-toastfx/navigation';
 
 export default function RootLayout() {
   return (
@@ -40,13 +49,7 @@ export default function RootLayout() {
 
 ## Modal screens
 
-On iOS, screens presented as a modal or sheet cover the rest of the app, toasts included. Both libraries above use `react-native-screens`, so pass its overlay to show toasts on top:
-
-```tsx
-import { FullWindowOverlay } from 'react-native-screens';
-
-<Toast overlay={FullWindowOverlay} />;
-```
+On iOS, toasts show above screens presented as a modal or sheet. On Android, those screens are part of the same window, so toasts show above them too.
 
 React Native's own `Modal` needs a `<Toast />` inside it on Android. See [show toasts above a modal](../README.md#show-toasts-above-a-modal).
 

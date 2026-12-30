@@ -2,7 +2,8 @@
   "compilerOptions": {
     "rootDir": ".",
     "paths": {
-      "react-native-toastfx": ["./src/index"]
+      "react-native-toastfx": ["./src/index"],
+      "react-native-toastfx/navigation": ["./src/navigation"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,

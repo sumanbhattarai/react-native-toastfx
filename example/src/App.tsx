@@ -10,12 +10,11 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { FullWindowOverlay } from 'react-native-screens';
 import Toast, {
   toast,
   type CustomToastHelpers,
   type ToastTypes,
-} from 'react-native-toastfx';
+} from 'react-native-toastfx/navigation';
 
 declare module 'react-native-toastfx' {
   interface CustomToastTypes {
@@ -209,12 +208,7 @@ export default function App() {
       </Modal>
 
       <StatusBar style={isDark ? 'light' : 'dark'} />
-      <Toast
-        types={types}
-        theme={theme}
-        position={position}
-        overlay={FullWindowOverlay}
-      />
+      <Toast types={types} theme={theme} position={position} />
     </View>
   );
 }

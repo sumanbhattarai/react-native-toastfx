@@ -1,0 +1,4 @@
+{
+  "main": "../lib/module/navigation.js",
+  "types": "../lib/typescript/src/navigation.d.ts"
+}
