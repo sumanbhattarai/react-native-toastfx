@@ -244,6 +244,8 @@ export interface ToastProps extends ToastListeners {
   maxToasts?: number;
   /** Dismiss the front toast by tapping it, or swiping it sideways or to the edge. (default: true) */
   dismissible?: boolean;
+  /** What screen readers call the action that dismisses a toast. Translate it to match your app. (default: 'Dismiss') */
+  dismissLabel?: string;
   /** Icon colors, for example to match your brand. */
   accentColors?: Partial<Record<ToastIconType, string>>;
   /** Style for the card, such as backgroundColor or borderRadius. */

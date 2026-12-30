@@ -42,7 +42,7 @@ toast.success('Profile saved');
 - **Keyboard aware.** Bottom toasts move above the keyboard.
 - **Fits your app.** Light and dark mode, top or bottom, your own colors, fonts and icons.
 - **Works in modals.** Toasts show above a React Native `Modal` instead of behind it.
-- **Accessible.** Announced by screen readers, and respects the reduced motion setting.
+- **Accessible.** Announced by screen readers, stays open until they reach the button, and respects the reduced motion setting.
 - **Light.** No runtime dependencies, and no native code beyond Reanimated.
 - **Everywhere.** iOS, Android and web, with Expo or bare React Native. Fully typed.
 
@@ -382,6 +382,7 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 | `duration`             | `number`                                      | `4000`                                                                                   | Auto-dismiss time in ms for toasts that don't set their own. Loading toasts stay open      |
 | `maxToasts`            | `number`                                      | `3`                                                                                      | Toasts kept in the stack. The oldest leaves first                                          |
 | `dismissible`          | `boolean`                                     | `true`                                                                                   | Tap, or swipe sideways or to the edge, to dismiss                                          |
+| `dismissLabel`         | `string`                                      | `'Dismiss'`                                                                              | What screen readers call the action that dismisses a toast. Translate it to match your app |
 | `accentColors`         | `Partial<Record<ToastIconType, string>>`      | —                                                                                        | Icon colors by type                                                                        |
 | `toastStyle`           | `ViewStyle`                                   | —                                                                                        | Style for the card                                                                         |
 | `titleStyle`           | `TextStyle`                                   | —                                                                                        | Style for the title                                                                        |

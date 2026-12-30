@@ -62,6 +62,7 @@ interface ToastStackProps extends Pick<
   | 'titleNumberOfLines'
   | 'messageNumberOfLines'
   | 'animationConfig'
+  | 'dismissLabel'
 > {
   toasts: ToastEntry[];
   position: ToastPosition;
@@ -71,6 +72,7 @@ interface ToastStackProps extends Pick<
   duration: number;
   listeners: ToastListeners;
   palette: Palette;
+  isScreenReaderOn: boolean;
   onDismiss: (key: number) => void;
   onRemove: (key: number) => void;
 }
