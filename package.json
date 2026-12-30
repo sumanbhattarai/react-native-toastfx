@@ -1,7 +1,7 @@
 {
   "name": "react-native-toastfx",
   "version": "2.1.0",
-  "description": "Toast notifications for React Native and Expo: promise and loading toasts, action buttons, stacking, swipe to dismiss, light and dark mode, and smooth Reanimated 4 motion. No extra native code, fully typed.",
+  "description": "React Native toast notifications for iOS, Android, web and Expo. Promise toasts, action buttons, stacking, swipe to dismiss and dark mode, above modals and the keyboard. Animated with Reanimated 4.",
   "main": "./lib/module/index.js",
   "types": "./lib/typescript/src/index.d.ts",
   "exports": {
@@ -43,7 +43,9 @@
   },
   "keywords": [
     "react-native",
+    "react-native-toast",
     "expo",
+    "expo-toast",
     "toast",
     "toasts",
     "toast-notification",
@@ -52,6 +54,9 @@
     "snackbar",
     "alert",
     "message",
+    "modal",
+    "sheet",
+    "keyboard",
     "reanimated",
     "ui",
     "ios",
@@ -68,7 +73,7 @@
   "bugs": {
     "url": "https://github.com/sumanbhattarai/react-native-toastfx/issues"
   },
-  "homepage": "https://github.com/sumanbhattarai/react-native-toastfx#readme",
+  "homepage": "https://sumanbhattarai.github.io/react-native-toastfx/",
   "publishConfig": {
     "registry": "https://registry.npmjs.org/"
   },
