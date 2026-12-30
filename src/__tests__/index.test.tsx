@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { StrictMode, useState } from 'react';
 import {
   AccessibilityInfo,
+  AppState,
   Keyboard,
   Platform,
   StyleSheet,
@@ -837,6 +838,86 @@ describe('with the keyboard open', () => {
     await advance(400);
     expect(getAnimatedStackStyle('bottom')).toMatchObject({ bottom: 312 });
     listen.mockRestore();
+  });
+});
+
+describe('when the app goes to the background', () => {
+  const listeners = new Set<(state: string) => void>();
+  const setAppState = (state: string) =>
+    act(async () => listeners.forEach((listener) => listener(state)));
+
+  beforeEach(() => {
+    listeners.clear();
+    jest
+      .spyOn(AppState, 'addEventListener')
+      .mockImplementation((_event, listener) => {
+        const add = listener as (state: string) => void;
+        listeners.add(add);
+        return { remove: () => listeners.delete(add) } as ReturnType<
+          typeof AppState.addEventListener
+        >;
+      });
+  });
+
+  afterEach(() => {
+    jest.restoreAllMocks();
+  });
+
+  it('pauses the countdown until the app is active again', async () => {
+    await render(<Toast />);
+    await show(() => toast({ message: 'Hello', duration: 1000 }));
+    await advance(600);
+
+    await setAppState('inactive');
+    await setAppState('background');
+    await advance(5000);
+    expect(screen.getByText('Hello')).toBeTruthy();
+
+    await setAppState('active');
+    await advance(300);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    await advance(400);
+    expect(screen.queryByText('Hello')).toBeNull();
+    expect(listeners.size).toBe(0);
+  });
+
+  it('keeps counting down while the app is only inactive', async () => {
+    await render(<Toast />);
+    await show(() => toast({ message: 'Hello', duration: 1000 }));
+    await setAppState('inactive');
+    await advance(1400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('waits for the finger to lift after coming back', async () => {
+    await render(<Toast dismissible={false} />);
+    await show(() =>
+      toast({ message: 'Hello', duration: 1000, onPress: () => {} })
+    );
+    await grab();
+    await drag(0, 40);
+    await setAppState('background');
+    await setAppState('active');
+    await advance(3000);
+    expect(screen.getByText('Hello')).toBeTruthy();
+
+    await letGo();
+    await advance(1400);
+    expect(screen.queryByText('Hello')).toBeNull();
+  });
+
+  it('restarts the countdown when updated in the background', async () => {
+    await render(<Toast />);
+    await setAppState('background');
+    await show(() => toast({ id: 'a', message: 'Hello', duration: 1000 }));
+    await setAppState('background');
+    await show(() => toast({ id: 'a', message: 'Hello', duration: 2000 }));
+    await advance(5000);
+    await setAppState('active');
+    await advance(1800);
+    expect(screen.getByText('Hello')).toBeTruthy();
+    await advance(600);
+    expect(screen.queryByText('Hello')).toBeNull();
   });
 });
 
