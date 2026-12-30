@@ -32,20 +32,29 @@ const loading = createShow('loading', Infinity);
 const withId = (input: ToastInput, id: string): ToastInput =>
   typeof input === 'string' ? { message: input, id } : { ...input, id };
 
+const getResult = <V>(
+  input: ToastInput | ((value: V) => ToastInput),
+  value: V,
+  id: string
+): ToastInput => {
+  if (typeof input !== 'function') return withId(input, id);
+  try {
+    return withId(input(value), id);
+  } catch (reason) {
+    // nothing else would close the loading toast
+    dismiss(id);
+    throw reason;
+  }
+};
+
 const promise = <T>(
   task: Promise<T>,
   messages: ToastPromiseMessages<T>
 ): Promise<T> => {
   const id = loading(messages.loading);
   task.then(
-    (value) => {
-      const { success: input } = messages;
-      success(withId(typeof input === 'function' ? input(value) : input, id));
-    },
-    (reason: unknown) => {
-      const { error: input } = messages;
-      error(withId(typeof input === 'function' ? input(reason) : input, id));
-    }
+    (value) => success(getResult(messages.success, value, id)),
+    (reason: unknown) => error(getResult(messages.error, reason, id))
   );
   return task;
 };

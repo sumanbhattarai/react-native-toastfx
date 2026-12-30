@@ -326,6 +326,32 @@ it('shows the reason of a rejected promise', async () => {
   expect(screen.getByText('offline')).toBeTruthy();
 });
 
+it('closes the loading toast when a message function throws', async () => {
+  await render(<Toast />);
+  const failure = new Error('no name');
+  let surfaced: Promise<unknown> | undefined;
+  const task = Promise.resolve('photo');
+  const then = task.then.bind(task);
+  jest.spyOn(task, 'then').mockImplementation((...args) => {
+    const next = then(...args);
+    surfaced = next.catch((reason) => reason);
+    return next;
+  });
+  await show(() => {
+    toast.promise(task, {
+      loading: 'Uploading',
+      success: () => {
+        throw failure;
+      },
+      error: 'Failed',
+    });
+  });
+
+  expect(await surfaced).toBe(failure);
+  await advance(400);
+  expect(screen.queryByText('Uploading')).toBeNull();
+});
+
 it('runs the action once and dismisses', async () => {
   const onPress = jest.fn();
   const onDismiss = jest.fn();
