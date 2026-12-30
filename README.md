@@ -94,8 +94,8 @@ import { toast } from 'react-native-toastfx';
 toast('Link copied');
 toast.success('Profile saved');
 toast.info('New version available');
-toast.warning({ title: 'Storage almost full', message: '200 MB left.' });
-toast.error({ title: 'Payment failed', message: 'Your card was declined.' });
+toast.warning('200 MB left.', { title: 'Storage almost full' });
+toast.error('Your card was declined.', { title: 'Payment failed' });
 ```
 
 ## Recipes
@@ -110,7 +110,11 @@ toast.promise(uploadPhoto(file), {
 });
 ```
 
-It returns the promise you passed in, so you can still `await` it.
+It returns the promise you passed in, so you can still `await` it. Options for all three toasts go last. A `duration` there applies to the result, not to the loading toast:
+
+```tsx
+toast.promise(save(), messages, { position: 'bottom', duration: 2000 });
+```
 
 ### Undo button
 
@@ -324,18 +328,18 @@ const insets = useSafeAreaInsets(); // react-native-safe-area-context
 
 ### `toast`
 
-| Method                             | Description                                                                                                                 |
-| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `toast(input)`                     | Shows a plain toast without an icon and returns its id. `input` is a message or a [`ToastOptions`](#toastoptions) object    |
-| `toast.success(input)`             | Same, with an icon                                                                                                          |
-| `toast.error(input)`               | Same                                                                                                                        |
-| `toast.warning(input)`             | Same                                                                                                                        |
-| `toast.info(input)`                | Same                                                                                                                        |
-| `toast.loading(input)`             | Same, with a spinner. Stays open until you update or dismiss it                                                             |
-| `toast.promise(promise, messages)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions                                         |
-| `toast.show(options)`              | Shows a toast by `type`, including [your own types](#your-own-toast-types). Takes the same options, plus `type` and `props` |
-| `toast.custom(content, options?)`  | Shows your own component. `content` is an element or `({ id, dismiss }) => element`. See [options](#custom-toast-options)   |
-| `toast.dismiss(id?)`               | Dismisses one toast, or all of them without an id                                                                           |
+| Method                                       | Description                                                                                                                                                          |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `toast(message, options?)`                   | Shows a plain toast without an icon and returns its id. See [`ToastOptions`](#toastoptions). One object with a `message` works too: `toast({ message, ...options })` |
+| `toast.success(message, options?)`           | Same, with an icon                                                                                                                                                   |
+| `toast.error(message, options?)`             | Same                                                                                                                                                                 |
+| `toast.warning(message, options?)`           | Same                                                                                                                                                                 |
+| `toast.info(message, options?)`              | Same                                                                                                                                                                 |
+| `toast.loading(message, options?)`           | Same, with a spinner. Stays open until you update or dismiss it                                                                                                      |
+| `toast.promise(promise, messages, options?)` | `messages` is `{ loading, success, error }`. `success` and `error` can be functions. `options` are shared by all three                                               |
+| `toast.show(options)`                        | Shows a toast by `type`, including [your own types](#your-own-toast-types). Takes the same options, plus `type` and `props`                                          |
+| `toast.custom(content, options?)`            | Shows your own component. `content` is an element or `({ id, dismiss }) => element`. See [options](#custom-toast-options)                                            |
+| `toast.dismiss(id?)`                         | Dismisses one toast, or all of them without an id                                                                                                                    |
 
 `showSuccess`, `showError`, `showWarning` and `showInfo` are the same functions as `toast.success` and so on.
 

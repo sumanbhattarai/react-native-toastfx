@@ -98,11 +98,10 @@ export default function App() {
       <Button
         title="Error"
         onPress={() =>
-          toast.error({
-            title: 'Payment failed',
-            message:
-              'Your card was declined. Check the details or try a different card.',
-          })
+          toast.error(
+            'Your card was declined. Check the details or try a different card.',
+            { title: 'Payment failed' }
+          )
         }
       />
       <Button
