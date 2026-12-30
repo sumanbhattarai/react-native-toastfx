@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ComponentType } from 'react';
 import {
   AccessibilityInfo,
+  AppState,
   PanResponder,
   Platform,
   Pressable,
@@ -141,12 +142,14 @@ export const ToastItem = ({
   const [naturalHeight, setNaturalHeight] = useState<number>();
 
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const startedAt = useRef(0);
+  // undefined while the countdown is paused
+  const startedAt = useRef<number>(undefined);
   const remaining = useRef(duration);
   const swipeAxis = useRef<'x' | 'y' | null>(null);
   // -1 or 1 when the toast was swiped off to that side
   const exitSide = useRef(0);
   const isHeld = useRef(false);
+  const isInBackground = useRef(AppState.currentState === 'background');
   const isDismissed = useRef(false);
   const shownRevision = useRef<number>(undefined);
 
@@ -179,6 +182,7 @@ export const ToastItem = ({
 
   const startCountdown = (): void => {
     clearTimeout(timer.current);
+    if (isDismissed.current || isHeld.current || isInBackground.current) return;
     // setTimeout treats Infinity as 0
     if (!Number.isFinite(remaining.current)) return;
     startedAt.current = Date.now();
@@ -187,10 +191,12 @@ export const ToastItem = ({
 
   const pauseCountdown = (): void => {
     clearTimeout(timer.current);
+    if (startedAt.current === undefined) return;
     remaining.current = Math.max(
       0,
       remaining.current - (Date.now() - startedAt.current)
     );
+    startedAt.current = undefined;
   };
 
   const release = (): void => {
@@ -268,8 +274,8 @@ export const ToastItem = ({
 
   useEffect(() => {
     remaining.current = duration;
-    startedAt.current = Date.now();
-    if (!isHeld.current) startCountdown();
+    startedAt.current = undefined;
+    startCountdown();
     // accessibilityLiveRegion covers Android and web but does nothing on iOS
     if (Platform.OS === 'ios' && label) {
       AccessibilityInfo.announceForAccessibility(label);
@@ -285,6 +291,20 @@ export const ToastItem = ({
     // the countdown restarts only when the toast is shown or updated
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revision]);
+
+  useEffect(() => {
+    const subscription = AppState.addEventListener('change', (state) => {
+      // iOS is briefly 'inactive' for things like Control Center, with the toast
+      // still in view
+      if (state === 'inactive') return;
+      isInBackground.current = state === 'background';
+      if (isInBackground.current) pauseCountdown();
+      else startCountdown();
+    });
+    return () => subscription.remove();
+    // the countdown functions only use refs
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     if (__DEV__ && isUnknown) {
