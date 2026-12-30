@@ -1,8 +1,11 @@
 import { dismiss, show } from './store';
 import type {
+  ShowToast,
   CustomToastContent,
   CustomToastOptions,
   ToastInput,
+  ToastMessageOptions,
+  ToastOptions,
   ToastPromiseMessages,
   ToastShowOptions,
   ToastType,
@@ -11,10 +14,18 @@ import type {
 let lastId = 0;
 const createId = (): string => `toast-${++lastId}`;
 
+const toOptions = (
+  input: ToastInput,
+  shared?: ToastMessageOptions
+): ToastOptions => ({
+  ...shared,
+  ...(typeof input === 'string' ? { message: input } : input),
+});
+
 const createShow =
-  (type: ToastType, defaultDuration?: number) =>
-  (input: ToastInput): string => {
-    const options = typeof input === 'string' ? { message: input } : input;
+  (type: ToastType, defaultDuration?: number): ShowToast =>
+  (input: ToastInput, shared?: ToastMessageOptions): string => {
+    const options = toOptions(input, shared);
     const id = options.id ?? createId();
     show({
       ...options,
@@ -29,17 +40,14 @@ const success = createShow('success');
 const error = createShow('error');
 const loading = createShow('loading', Infinity);
 
-const withId = (input: ToastInput, id: string): ToastInput =>
-  typeof input === 'string' ? { message: input, id } : { ...input, id };
-
 const getResult = <V>(
   input: ToastInput | ((value: V) => ToastInput),
   value: V,
   id: string
 ): ToastInput => {
-  if (typeof input !== 'function') return withId(input, id);
+  if (typeof input !== 'function') return input;
   try {
-    return withId(input(value), id);
+    return input(value);
   } catch (reason) {
     // nothing else would close the loading toast
     dismiss(id);
@@ -49,12 +57,20 @@ const getResult = <V>(
 
 const promise = <T>(
   task: Promise<T>,
-  messages: ToastPromiseMessages<T>
+  messages: ToastPromiseMessages<T>,
+  options?: ToastMessageOptions
 ): Promise<T> => {
-  const id = loading(messages.loading);
+  const id = loading(
+    // a shared duration is for the result: the loading toast waits for it
+    toOptions(messages.loading, { ...options, duration: undefined })
+  );
+  const withId = (input: ToastInput): ToastOptions => ({
+    ...toOptions(input, options),
+    id,
+  });
   task.then(
-    (value) => success(getResult(messages.success, value, id)),
-    (reason: unknown) => error(getResult(messages.error, reason, id))
+    (value) => success(withId(getResult(messages.success, value, id))),
+    (reason: unknown) => error(withId(getResult(messages.error, reason, id)))
   );
   return task;
 };

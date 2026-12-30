@@ -327,6 +327,63 @@ it('shows the reason of a rejected promise', async () => {
   expect(screen.getByText('offline')).toBeTruthy();
 });
 
+it('takes options as a second argument', async () => {
+  const onDismiss = jest.fn();
+  await render(<Toast />);
+  await show(() => {
+    const id = toast.error('Card declined', {
+      id: 'payment',
+      title: 'Payment failed',
+      duration: 1000,
+      onDismiss,
+    });
+    expect(id).toBe('payment');
+  });
+  expect(
+    screen.getByLabelText('error, Payment failed, Card declined')
+  ).toBeTruthy();
+
+  await advance(1400);
+  expect(screen.queryByText('Card declined')).toBeNull();
+  expect(onDismiss).toHaveBeenCalledTimes(1);
+});
+
+it('can be passed as a callback that receives more arguments', async () => {
+  await render(<Toast />);
+  await show(() =>
+    ['Name is required', 'Email is invalid'].forEach(toast.error)
+  );
+  expect(screen.getAllByTestId('toast-error')).toHaveLength(2);
+});
+
+it('shares options between the toasts of a promise', async () => {
+  await render(<Toast />);
+  let resolve: () => void = () => {};
+  const task = new Promise<void>((r) => {
+    resolve = r;
+  });
+  await show(() => {
+    toast.promise(
+      task,
+      {
+        loading: 'Uploading',
+        success: { title: 'Done', message: 'Uploaded' },
+        error: 'Failed',
+      },
+      { position: 'bottom', title: 'Photo', duration: 1000 }
+    );
+  });
+  expect(screen.getByTestId('toast-stack-bottom')).toBeTruthy();
+  expect(screen.getByText('Photo')).toBeTruthy();
+  await advance(3000);
+  expect(screen.getByText('Uploading')).toBeTruthy();
+
+  await show(() => resolve());
+  expect(screen.getByText('Done')).toBeTruthy();
+  await advance(1400);
+  expect(screen.queryByText('Uploaded')).toBeNull();
+});
+
 it('closes the loading toast when a message function throws', async () => {
   await render(<Toast />);
   const failure = new Error('no name');

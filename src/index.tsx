@@ -34,6 +34,7 @@ export type {
   ToastInput,
   ToastLayout,
   ToastLayoutParams,
+  ToastMessageOptions,
   ToastOptions,
   ToastPosition,
   ToastPromiseMessages,

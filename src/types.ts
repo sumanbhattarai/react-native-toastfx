@@ -68,6 +68,14 @@ export interface ToastOptions {
 /** A message, or an object when you need more than a message. */
 export type ToastInput = string | ToastOptions;
 
+/** Options next to a message, as in `toast.success('Saved', { duration: 2000 })`. */
+export type ToastMessageOptions = Omit<ToastOptions, 'message'>;
+
+export interface ShowToast {
+  (message: string, options?: ToastMessageOptions): string;
+  (input: ToastInput): string;
+}
+
 export interface ToastPromiseMessages<T> {
   loading: ToastInput;
   success: ToastInput | ((value: T) => ToastInput);
