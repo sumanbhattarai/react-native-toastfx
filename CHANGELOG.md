@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.2.0](https://github.com/sumanbhattarai/react-native-toastfx/compare/v2.1.0...v2.2.0) (2026-12-30)
+
+### Features
+
+* **navigation:** add a ready-made setup for navigation apps ([#42](https://github.com/sumanbhattarai/react-native-toastfx/issues/42)) ([2913d07](https://github.com/sumanbhattarai/react-native-toastfx/commit/2913d07f7355584a9f07327176106b98271cb850))
+* **toast:** accept options as a second argument ([#41](https://github.com/sumanbhattarai/react-native-toastfx/issues/41)) ([4c9a5d9](https://github.com/sumanbhattarai/react-native-toastfx/commit/4c9a5d98c9b4e6c3cc178b606712f26fbd8e28f7))
+
+### Bug Fixes
+
+* **toast:** close the loading toast when a promise message throws ([#38](https://github.com/sumanbhattarai/react-native-toastfx/issues/38)) ([685d772](https://github.com/sumanbhattarai/react-native-toastfx/commit/685d772ec1cf8c82dc8e4207ad3265b610e75acb))
+* **toast:** give screen reader users time to act on a toast ([#40](https://github.com/sumanbhattarai/react-native-toastfx/issues/40)) ([e7cfe36](https://github.com/sumanbhattarai/react-native-toastfx/commit/e7cfe36f5fa5125aee1735d172fb13841247400e))
+* **toast:** pause the countdown in the background ([#39](https://github.com/sumanbhattarai/react-native-toastfx/issues/39)) ([f03963b](https://github.com/sumanbhattarai/react-native-toastfx/commit/f03963b3f23c5311441d49bc5b6f85b8290263c6))
+
 ## [2.1.0](https://github.com/sumanbhattarai/react-native-toastfx/compare/v2.0.1...v2.1.0) (2026-12-28)
 
 ### Features
