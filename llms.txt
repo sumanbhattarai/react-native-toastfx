@@ -1,0 +1,71 @@
+# react-native-toastfx
+
+> Toast notifications for React Native and Expo, on iOS, Android and web. Animated with Reanimated 4. Call `toast` from anywhere, with no hooks or context.
+
+Requires React Native 0.78 or later with the New Architecture, `react-native-reanimated` 4 or later, and `react-native-worklets`. No other native dependencies, and `react-native-gesture-handler` is not needed.
+
+## Install
+
+```sh
+npx expo install react-native-toastfx react-native-reanimated react-native-worklets
+```
+
+In bare React Native, use `npm install`, and add `'react-native-worklets/plugin'` as the last plugin in `babel.config.js`. Expo needs no Babel changes.
+
+## Set up
+
+Mount `<Toast />` once, as the last child of the root. With Expo Router, in `app/_layout.tsx`:
+
+```tsx
+import { Stack } from 'expo-router';
+import Toast from 'react-native-toastfx/navigation';
+
+export default function RootLayout() {
+  return (
+    <>
+      <Stack />
+      <Toast />
+    </>
+  );
+}
+```
+
+`react-native-toastfx/navigation` follows the safe area and shows above iOS modals. It needs `react-native-screens` and `react-native-safe-area-context`, which Expo Router and React Navigation already use. In other apps, import from `react-native-toastfx`.
+
+## Use
+
+```tsx
+import { toast } from 'react-native-toastfx';
+
+toast('Link copied');
+toast.success('Profile saved');
+toast.error('Your card was declined.', { title: 'Payment failed' });
+toast.info('Conversation archived', {
+  action: { label: 'Undo', onPress: restore },
+});
+
+toast.promise(upload(), {
+  loading: 'Uploading…',
+  success: (photo) => `${photo.name} uploaded`,
+  error: 'Upload failed',
+});
+
+const id = toast.loading('Connecting…');
+toast.success('Connected', { id }); // updates it in place
+toast.dismiss(id); // or toast.dismiss() for all
+```
+
+## Good to know
+
+- The first argument is the message. The heading above it is `title`. There is no `description` option.
+- An action uses `onPress`, not `onClick`.
+- `duration` is in milliseconds. Use `Infinity` to keep a toast open.
+- `position` is `'top'` or `'bottom'`, on `<Toast />` or for one toast.
+- Inside a React Native `Modal` on Android, mount another `<Toast />` in the modal.
+
+## Docs
+
+- [README](https://github.com/sumanbhattarai/react-native-toastfx/blob/main/README.md): recipes for custom layouts, modals, keyboard, haptics and styling
+- [API reference](https://github.com/sumanbhattarai/react-native-toastfx/blob/main/docs/api.md)
+- [Navigation](https://github.com/sumanbhattarai/react-native-toastfx/blob/main/docs/navigation.md)
+- [Testing with Jest](https://github.com/sumanbhattarai/react-native-toastfx/blob/main/docs/testing.md)
