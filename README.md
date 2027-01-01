@@ -6,8 +6,6 @@ Polished toast notifications for React Native and Expo. Promise toasts, action b
 [![npm downloads](https://img.shields.io/npm/dm/react-native-toastfx)](https://www.npmjs.com/package/react-native-toastfx)
 [![license](https://img.shields.io/npm/l/react-native-toastfx)](./LICENSE)
 
-<img src="./assets/preview.gif" width="300" alt="An iPhone showing a loading toast that turns into a success toast, a toast with an Undo button, a custom toast, and a bottom toast that moves above the keyboard" />
-
 ```tsx
 toast.success('Profile saved');
 ```
